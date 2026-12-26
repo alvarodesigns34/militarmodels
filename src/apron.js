@@ -282,7 +282,7 @@ export function makeApron(h, r, T) {
       float grass=smoothstep(-93.,-94.5,x.y+t2.r*2.)*smoothstep(-134.,-132.,x.y)+smoothstep(63.,64.5,x.y-t2.r*2.); col=mix(col,vec3(.060,.075,.026)*(.5+t0.r+.5*t1.b),grass);
       { float aw=fwidth(x.y)+.004,wr=.55+.45*smoothstep(.25,.6,t0.r*.5+t1.b*.5); float tl=min(min(abs(x.y),abs(x.y-13.)),abs(x.y+15.)); float a=(1.-smoothstep(.075,.075+aw,tl))*step(-34.,x.x)*(1.-smoothstep(70.,90.,abs(x.x))); a=max(a,1.-smoothstep(.09,.09+aw,min(abs(x.y+75.),min(abs(x.y+60.5),abs(x.y+61.2)))));  a=max(a,1.-smoothstep(.09,.09+aw,min(abs(x.y-56.),abs(x.y-56.7)))); col=mix(col,vec3(.66,.42,.035),a*wr*(1.-.4*tk)); }
       // charcos: ocupan los rebajes de baja frecuencia y se retiran de las juntas altas
-      float lo=texture2D(uFl,x/61.+vec2(.31,.12),5.).b*.55+texture2D(uFl,x/23.+vec2(.07,.52),5.).b*.45+(t1.r-.5)*.05-jt*.03; float wet=(1.-grass)*smoothstep(.560-uWet,.590-uWet,lo),damp=(1.-grass)*smoothstep(.485-uWet,.575-uWet,lo); col*=mix(1.,.55,damp);
+      float lo=texture2D(uFl,x/61.+vec2(.31,.12),5.).b*.55+texture2D(uFl,x/23.+vec2(.07,.52),5.).b*.45+(t1.r-.5)*.05-jt*.03; float wet=(1.-grass)*smoothstep(.560-uWet,.590-uWet,lo),damp=(1.-grass)*smoothstep(.43-uWet,.585-uWet,lo); col*=mix(1.,.66,damp);
       float rg=mix(.40+.24*t0.g+.10*t1.r,.26,damp); rg=mix(rg,.018,wet)+grass*.4; float f0=mix(.030,.021,wet);
       vec2 cs=contact(x); float sh=(1.-.86*smoothstep(.02,.55,cs.x))*(1.-.92*smoothstep(.02,.45,cs.y)); float s=shadow(p),R2=dot(x,x); vec3 Ls=uSc*s*mix(1.,exp(-R2/5200.)+.05,uNi);
       vec3 o=col*(Ls*max(uL.y,0.)+uAm*(sh*.95+.05)+fire(x));

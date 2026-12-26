@@ -132,11 +132,11 @@ export class Post {
     const F = '-apple-system, "SF Pro Display", "Helvetica Neue", Inter, Arial, sans-serif';
     g.font = `600 ${s * 0.115}px ${F}`;
     if ('letterSpacing' in g) g.letterSpacing = `${-s * 0.002}px`;
-    g.fillText(a, w / 2, h * 0.47);
+    g.fillText(a, w / 2, h * 0.76);
     g.globalAlpha = 0.78;
     g.font = `500 ${s * 0.034}px ${F}`;
     if ('letterSpacing' in g) g.letterSpacing = `${s * 0.002}px`;
-    g.fillText(b, w / 2, h * 0.47 + s * 0.105);
+    g.fillText(b, w / 2, h * 0.76 + s * 0.105);
     this.cp.u.uTi.value?.dispose();
     this.cp.u.uTi.value = new THREE.CanvasTexture(c);
   }

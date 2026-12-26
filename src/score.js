@@ -212,7 +212,7 @@ const PIECES = {
         k.air(t + 3.0, 1.25, 0.1, { f0: 500, f1: 6400, a: 1.2, r: 0.05, wet: 0.4 });
       }
     });
-    [45, 57, 64, 71, 72, 76].forEach((m, i) => k.pad(m, z, F.d - z - 2.2, 0.03, { f0: 300, f1: 2100, a: 0.05 + i * 0.12, r: 2.1 }));
+    [45, 57, 64, 71, 72, 76].forEach((m, i) => k.pad(m, z, F.d - z - 1.8, 0.055, { f0: 300, f1: 2100, a: 0.05 + i * 0.12, r: 2.1 }));
     [76, 83, 88].forEach((m, i) => k.bell(m, z + 2.7 + (i * b) / 2, 0.05, { d: 3, pan: 0.4 - i * 0.4 }));
   },
   // Fa mayor abierto que se oscurece hacia re menor con la noche

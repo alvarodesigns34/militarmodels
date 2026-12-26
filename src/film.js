@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clamp, lerp } from './geo.js';
 import { halton } from './pass.js';
 import { LAMPS } from './env.js';
+import { LOOK } from './config.js';
 
 const smooth = (a, b, x) => {
     const t = clamp((x - a) / (b - a));
@@ -42,6 +43,8 @@ const lampLevels = t => {
 export const FILMS = {
   metro: {
     title: 'Metro a metro',
+    file: '1-metro-a-metro.mp4',
+    ex: 1.18,
     sub: 'F-22A Raptor',
     about: 'La nave despierta por hileras y la cámara recorre el F-22 a un palmo de la chapa.',
     shots: [
@@ -67,8 +70,8 @@ export const FILMS = {
         scene: 'hangar',
         night: true,
         cam: u => ({
-          e: path([-0.4, 2.62, 1.75], [2.3, 2.95, 2.2], [4.9, 3.5, 2.6])(u),
-          t: path([1.7, 2.42, 0.25], [4.3, 2.95, 0.15], [6.7, 3.0, 0.2])(u),
+          e: path([0.3, 2.68, 2.0], [1.7, 2.95, 2.35], [3.3, 3.35, 2.6])(u),
+          t: path([2.5, 2.6, 0.25], [4.1, 2.95, 0.15], [5.5, 3.0, 0.2])(u),
           fov: 30,
           ap: 0.022,
         }),
@@ -78,9 +81,10 @@ export const FILMS = {
         mode: 'f22',
         scene: 'hangar',
         night: true,
+        ex: 1.5,
         cam: u => ({
-          e: path([2.4, 0.34, 2.9], [5.4, 0.42, 3.3])(u),
-          t: path([6.0, 1.45, 0.9], [9.4, 1.35, 1.3])(u),
+          e: path([2.9, 0.34, 2.95], [4.7, 0.42, 3.2])(u),
+          t: path([6.6, 1.45, 0.95], [8.6, 1.38, 1.2])(u),
           fov: 38,
           ap: 0.026,
           f: mix3([4.6, 0.7, 0], [6.6, 1.7, 1.7], soft(u)),
@@ -91,6 +95,7 @@ export const FILMS = {
         mode: 'f22',
         scene: 'hangar',
         night: true,
+        ex: 1.25,
         cam: u => ({ e: path([5.2, 0.42, 1.35], [6.4, 0.36, 0.6])(soft(u)), t: path([9.6, 1.75, 0.35], [9.6, 1.95, 0.2])(u), fov: 52, ap: 0.012 }),
         run: ({ jets, t }) => {
           if (t > 0.55) for (const j of jets) for (const k of new Set(j.weapons.map(w => w.bay))) j.doorTo[k] = 1;
@@ -132,6 +137,8 @@ export const FILMS = {
   },
   linea: {
     title: 'Línea de luz',
+    file: '2-linea-de-luz.mp4',
+    ex: 1.4,
     sub: 'F-35A · Su-57 · F-22A',
     about: 'Plató negro y una sola idea: tiras de luz que giran y dibujan tres siluetas.',
     shots: [
@@ -142,7 +149,7 @@ export const FILMS = {
         night: true,
         cam: u => ({ e: path([5.2, 1.6, 19.5], [9.4, 1.8, 19.5])(u), t: path([6.6, 2.05, 0], [8.2, 2.05, 0])(u), fov: 30, ap: 0 }),
         run: ({ sweep, app, t }) => {
-          sweep(-1.55, 0.35, 0.95);
+          sweep(-1.2, 0.5, 1.5);
           app.fade = 1 - smooth(0, 0.6, t);
         },
       },
@@ -193,7 +200,8 @@ export const FILMS = {
         night: true,
         cam: u => ({ e: path([-27, 1.7, 5.5], [-31, 3.4, 4.2], [-37, 6.2, 2.4])(soft(u)), t: path([1, 2.2, -0.5], [2, 1.4, -0.8])(u), fov: 36, ap: 0 }),
         run: ({ sweep, app, t, d }) => {
-          sweep(-1.3, 0.06, 1.35, x => smooth(0, 0.75, x));
+          sweep(-0.75, 0.1, 2, x => smooth(-0.35, 0.6, x));
+          app.sun.intensity = 0.12 + 1.1 * smooth(0.8, 3.6, t);
           app.card(smooth(2.7, 3.9, t));
           app.fade = smooth(d - 1.2, d - 0.1, t);
         },
@@ -202,6 +210,8 @@ export const FILMS = {
   },
   ocaso: {
     title: 'Ocaso',
+    x: 0.5, // fundido encadenado entre planos (solo en la exportación)
+    file: '3-ocaso.mp4',
     sub: 'F-35A · F-22A · Su-57',
     about: 'Del último sol a la noche cerrada, con los tres cazas en marcha sobre la plataforma mojada.',
     shots: [
@@ -221,6 +231,7 @@ export const FILMS = {
         mode: 'f35',
         scene: 'pista',
         hour: [0.03, 0.05],
+        fill: 1.5,
         wet: 0.02,
         cam: u => ({ e: path([-9.5, 1.15, 6.0], [-7.2, 1.35, 7.4])(u), t: path([4.6, 2.35, 0], [5.4, 2.4, 0])(u), fov: 28, ap: 0.014, f: [3, 2.3, 0.6] }),
       },
@@ -229,6 +240,7 @@ export const FILMS = {
         mode: 'f22',
         scene: 'pista',
         hour: [0.06, 0.09],
+        fill: 1.1,
         from: { can: 1 },
         cam: u => ({ e: path([1.0, 3.25, 4.4], [3.1, 3.6, 4.7])(u), t: path([4.4, 3.35, 0], [5.0, 3.3, 0])(u), fov: 34, ap: 0.026 }),
         run: ({ jets, t }) => {
@@ -240,6 +252,7 @@ export const FILMS = {
         mode: 'f35',
         scene: 'pista',
         hour: [0.12, 0.17],
+        fill: 1.4,
         from: { eng: [0.5, 0.1, 'mil'] },
         cam: u => ({ e: path([21.8, 1.35, 3.6], [20.6, 1.75, 2.5])(u), t: path([13.8, 2.1, 0], [14.0, 2.1, 0])(u), fov: 36, ap: 0.02 }),
       },
@@ -258,6 +271,7 @@ export const FILMS = {
         mode: 'su57',
         scene: 'pista',
         hour: [0.42, 0.5],
+        fill: 0.5,
         wet: 0.05,
         from: { eng: [1, 1, 'ab'] },
         cam: u => ({ e: path([18.5, 0.6, 17.5], [22.0, 0.7, 16.5])(u), t: path([18.0, 2.0, 0], [20.5, 2.0, 0])(u), fov: 40, ap: 0 }),
@@ -319,7 +333,7 @@ export class Film {
     a.setMode(s.mode, true);
     if (s.scene === 'hangar') a.hangar.relight('night', LAMPS.night);
     if (s.scene === 'hangar') a.hangar.setMeter(false);
-    a.dress();
+    a.dress({ ex: LOOK[s.scene][+!!s.night].ex * (this.F.ex || 1) * (s.ex || 1) });
     a.sets.pista.fu.uWet.value = s.wet ?? 0;
     a.scene.environmentRotation.set(0, 0, 0);
     a.eng.set(eng[2]);
@@ -335,14 +349,15 @@ export class Film {
     a.fade = 0;
     a.card(0);
     this.hourAt = -9;
+    for (const g of a.post.cp.u.uGa.value) g.y = 0; // sin los cristales de la interfaz
     a.wake(9e9);
   }
   /** Lleva la película al instante t (s): mecánica, luz y cámara. Solo avanza; para ir atrás se vuelve a entrar en el plano. */
-  to(t) {
+  to(t, s) {
     const F = this.F,
       a = this.app;
-    t = Math.min(t, F.d - 1e-4);
-    const s = F.shots.find(x => t < x.t0 + x.d) || F.shots[F.shots.length - 1];
+    if (!s) t = Math.min(t, F.d - 1e-4);
+    s ??= F.shots.find(x => t < x.t0 + x.d) || F.shots[F.shots.length - 1];
     if (s !== this.shot || t < this.t) {
       this.enter(s);
       this.t = s.t0;
@@ -359,7 +374,7 @@ export class Film {
   }
   pose(t, s) {
     const a = this.app,
-      u = clamp(t / s.d),
+      u = clamp(t / s.d, 0, 1.15),
       j = a.lead,
       c = s.cam(u),
       all = s.mode === 'all',
@@ -377,7 +392,16 @@ export class Film {
     cam.lookAt(_b);
     if (c.roll) cam.rotateZ(c.roll);
     cam.updateMatrixWorld();
-    this.ap = c.ap || 0;
+    if (s.fill) {
+      // reflector junto a la cámara para los planos a contraluz
+      a.rim.intensity = s.fill;
+      a.rim.color.setRGB(1, 0.84, 0.8);
+      a.rim.position
+        .copy(cam.position)
+        .sub(_b)
+        .setY(cam.position.y + 5);
+    }
+    this.ap = (c.ap || 0) * 0.42;
     this.focus = cam.position.distanceTo(c.f ? W(c.f, _a) : _b);
   }
   /** Giro de las tiras de luz alrededor del eje longitudinal del avión. */
@@ -411,14 +435,20 @@ export class Film {
     this.to(this.now);
     a.light();
     a.present();
-    a.snd.update(a.eng.state(), this.focus, a.S.scene, a.motion(), undefined, 0.7);
+    a.snd.update(a.eng.state(), this.focus, a.S.scene, a.motion(), undefined, this.vol);
+  }
+  /** Los motores acompañan a la música, sin taparla, y se apagan con el fundido final. */
+  get vol() {
+    return (this.app.eng.state().ab > 0.1 ? 0.3 : 0.5) * (1 - this.app.post.cp.u.uFd.value);
   }
   /** Fotograma i de la exportación: `subs` muestras repartidas en el tiempo de obturación, la pupila, el píxel y la lámpara. */
-  frame(i, { fps = 24, subs = 4, shutter = 0.5 } = {}) {
-    const a = this.app;
+  frame(i, { shot, fps = 24, subs = 8, shutter = 0.4 } = {}) {
+    const a = this.app,
+      s = this.F.shots[shot] ?? this.F.shots.find(x => i / fps < x.t0 + x.d);
+    if (!s.cam(0).ap) subs = Math.ceil(subs * 0.7); // sin desenfoque que resolver basta con menos
     for (let k = 0; k < subs; k++) {
       const n = i * subs + k + 1;
-      this.to((i + ((k + 0.5) / subs) * shutter) / fps);
+      this.to((i + ((k + 0.5) / subs) * shutter) / fps, s);
       const jit = {
         x: halton(k + 1, 2) - 0.5,
         y: halton(k + 1, 3) - 0.5,
@@ -427,7 +457,7 @@ export class Film {
         j: halton(n, 7),
       };
       a.light(Math.cos(jit.a) * jit.r, Math.sin(jit.a) * jit.r);
-      a.draw(jit, { flames: true, dirty: true, ap: this.ap, focus: this.focus });
+      a.draw(jit, { flames: true, dirty: !k, ap: this.ap, focus: this.focus });
       a.post.accumulate(k + 1);
     }
     a.eng.haze(a.cam, a.post.cp.u, a.asp);
@@ -443,7 +473,7 @@ export class Film {
     for (let t = 0; t < this.F.d; t += step) {
       this.to(t);
       const e = a.eng.state();
-      out.push({ t, n: e.n, thr: e.thr, ab: e.ab, servo: a.motion(), dist: this.focus, room: a.S.scene });
+      out.push({ t, n: e.n, thr: e.thr, ab: e.ab, servo: a.motion(), dist: this.focus, room: a.S.scene, vol: this.vol });
     }
     a.r.render = R;
     this.muteLight = false;

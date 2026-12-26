@@ -489,7 +489,7 @@ export class Jet {
       vertexShader:
         'varying vec3 p; varying float core; attribute vec3 color; void main(){ p=position; core=color.r; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader:
-        'varying vec3 p; varying float core; uniform float uT,uAB,uTime; uniform vec3 uHC; void main(){ float f=.85+.15*sin(p.y*41.+uTime*37.)*sin(p.z*37.-uTime*43.); vec3 dry=vec3(.085,.078,.070)*(.55+.45*core)*(.8+.2*sin(p.y*61.)*sin(p.z*53.))+vec3(.9,.16,.03)*uT*.55; vec2 hq=vec2(p.y-uHC.x,abs(p.z)-uHC.y); if(uHC.y<.01) hq.y=p.z; float hr=length(hq)/uHC.z, ha=atan(hq.x,hq.y); float st=.82+.18*sin(ha*24.+sin(hr*9.-uTime*21.)*.8); vec3 ab=mix(vec3(2.3,.72,.18),mix(vec3(2.3,1.55,1.35),vec3(.95,.20,.035),smoothstep(.12,.92,hr))*st,core)*f; gl_FragColor=vec4(mix(dry*(core>.5?.6:1.),ab,uAB),1.); }',
+        'varying vec3 p; varying float core; uniform float uT,uAB,uTime; uniform vec3 uHC; void main(){ float f=.85+.15*sin(p.y*41.+uTime*37.)*sin(p.z*37.-uTime*43.); vec3 dry=vec3(.085,.078,.070)*(.55+.45*core)*(.8+.2*sin(p.y*61.)*sin(p.z*53.))+vec3(.9,.16,.03)*uT*uT*smoothstep(.2,.6,uT)*.6; vec2 hq=vec2(p.y-uHC.x,abs(p.z)-uHC.y); if(uHC.y<.01) hq.y=p.z; float hr=length(hq)/uHC.z, ha=atan(hq.x,hq.y); float st=.82+.18*sin(ha*24.+sin(hr*9.-uTime*21.)*.8); vec3 ab=mix(vec3(2.3,.72,.18),mix(vec3(2.3,1.55,1.35),vec3(.95,.20,.035),smoothstep(.12,.92,hr))*st,core)*f; gl_FragColor=vec4(mix(dry*(core>.5?.6:1.),ab,uAB),1.); }',
     });
     if (ac.hot.t.length) this.mesh(ac.hot.build({ mat: t => (t === 'hotcore' ? [1, 1, 1, 1, 0] : [0, 0, 0, 1, 0]) }), this.hotMat, this.geo);
     this.noz = [];

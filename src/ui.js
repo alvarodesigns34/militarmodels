@@ -148,7 +148,7 @@ export class UI {
           ['Altura', 'H'],
         ];
         $('#spect').innerHTML =
-          `<table><tr><th></th>${A.jets.map(j => `<th>${{ f22: 'F-22A', f35: 'F-35A', su57: 'Su-57' }[j.id]}</th>`).join('')}</tr>${R.map(([n, k]) => `<tr><td>${n}</td>${A.jets.map(j => `<td>${j.ac[k].toFixed(2).replace('.', ',')}</td>`).join('')}</tr>`).join('')}</table><p>En metros. La cuadrícula del suelo mide 1 m.</p>`;
+          `<table><tr><th></th>${A.jets.map(j => `<th>${{ f22: 'F-22A', f35: 'F-35A', su57: 'Su-57' }[j.id]}</th>`).join('')}</tr>${R.map(([n, k]) => `<tr><td>${n}</td>${A.jets.map(j => `<td>${j.ac[k].toFixed(2).replace('.', ',')}</td>`).join('')}</tr>`).join('')}</table><p>En metros. En el hangar, la cuadrícula del suelo mide 1 m.</p>`;
       } else $('#spect').innerHTML = '<table>' + A.lead.ac.spec.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('') + '</table>';
     }
     this.thumbs();
