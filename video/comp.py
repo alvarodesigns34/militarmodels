@@ -44,8 +44,8 @@ if NAME == 'phantom':
         tx(b(25), b(28), 'NATIONAL', 0.19, 0.88, behind=1, col=WHT, drift=0.05),
         tx(b(25) + 0.2, b(28), 'ANTHEM', 0.332, 0.88, behind=1, col=RED, glow=0.8, drift=0.05),
         tx(FZ, FE, 'NO', 0.16, 0.55, behind=1, col=INK, glow=0, kind='slam'),
-        tx(FZ + 0.06, FE, 'MOTION', 0.82, 0.92, behind=1, col=INK, glow=0, kind='slam'),
-        tx(24.63, 25.95, 'NO ACTION', 0.185, 0.90, behind=1, col=WHT, glow=0.8, kind='slam', drift=0.08),
+        tx(FZ + 0.06, FE, 'MOTION', 0.82, 0.83, behind=1, col=INK, glow=0, kind='slam'),
+        tx(24.63, 25.95, 'NO ACTION', 0.185, 0.80, behind=1, col=WHT, glow=0.8, kind='slam', drift=0.08),
     ]
     HIT = [(0, 0.5), (b(2), 0.4), (b(4), 0.5), (4.03, 0.25), (D, 1.6), (5.79, 0.6), (b(17), 0.7), (b(19), 0.4), (b(20), 0.6), (b(25), 0.9), (b(28), 0.8), (b(33), 0.5), (b(35), 0.6), (b(36), 0.6), (b(41), 0.6)]
     HIT += [(b(k), 0.45) for k in range(44, 50)] + [(b(50), 0.7), (b(52), 0.5), (FZ, 1.0), (FE, 1.4), (24.63, 0.6), (25.02, 0.8)]
