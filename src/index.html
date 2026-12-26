@@ -1,67 +1,153 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-<meta charset="utf-8">
-<title>Quinta generación: F-22A, F-35A y Su-57 a escala real</title>
-<meta name="description" content="Visor 3D interactivo a escala real de los cazas F-22A Raptor, F-35A Lightning II y Su-57 Felon. Se ven juntos en un hangar técnico o de uno en uno en un estudio fotográfico vacío, girando y acercando con el dedo. Tiene cámaras de perfil, frontal, toberas, tren, bodegas, cúpula y puesto del piloto, abre bodegas y cúpula y enciende los motores, del ralentí a la poscombustión, con sonido.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c0e13">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Cazas 3D">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="apple-touch-startup-image" href="icons/splash-1668x2388.png" media="(device-width:834px) and (device-height:1194px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
-<link rel="apple-touch-startup-image" href="icons/splash-2388x1668.png" media="(device-width:834px) and (device-height:1194px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)">
-<link rel="apple-touch-startup-image" href="icons/splash-1668x2420.png" media="(device-width:834px) and (device-height:1210px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)">
-<link rel="apple-touch-startup-image" href="icons/splash-2420x1668.png" media="(device-width:834px) and (device-height:1210px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)">
-<style>
-:root{--ink:#fff;--dim:rgba(255,255,255,.84);--line:rgba(255,255,255,.14);--on:rgba(255,255,255,.20);--fire:#ffa45c;--pad:16px;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--ez:cubic-bezier(.32,.72,0,1)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#0c0e13;color:var(--ink);font:500 15px/1.3 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
-#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
-button{font:inherit;color:inherit;background:none;border:0;padding:0 16px;min-height:44px;min-width:44px;border-radius:22px;cursor:pointer;touch-action:manipulation;white-space:nowrap;position:relative;z-index:1;transition:color .25s,opacity .25s,transform .35s var(--ez)}
-button:active{transform:scale(.95)}button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
-svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-/* El cristal (refracción, difuminado y brillos del canto) lo dibuja el sombreador detrás de cada .g */
-.g{position:fixed;border-radius:26px;text-shadow:0 1px 3px rgba(0,0,0,.35)}
-.ui{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}.on .ui{opacity:1;visibility:visible;transition:opacity .4s}.on.clean .ui{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
-.seg{display:flex;align-items:center;padding:4px}.seg button{color:var(--dim)}.seg button[aria-pressed=true]{color:#fff}
-.th{position:absolute;left:0;top:4px;height:44px;width:0;border-radius:22px;background:var(--on);box-shadow:inset 0 1px .5px rgba(255,255,255,.38),inset 0 -1px .5px rgba(255,255,255,.10),0 1px 6px rgba(0,0,0,.14);transition:transform .5s var(--ez),width .5s var(--ez);pointer-events:none}
-#top{top:calc(var(--pad) + var(--st));left:50%;transform:translateX(-50%)}
-#info{top:calc(var(--pad) + var(--st));left:calc(var(--pad) + var(--sl));width:52px;overflow:hidden;transition:opacity .4s,width .45s var(--ez)}#info.open{width:330px}
-#infob{width:52px;height:52px;border-radius:26px;padding:14px;display:block}#infob .i,#infob .x{transition:opacity .25s}#infob .x,#info.open #infob .i{opacity:0}#info.open #infob .x{opacity:1}
-#specs{width:330px;padding:0 18px 16px;display:none}#info.open #specs{display:block}#specs h2{font-size:20px;letter-spacing:-.015em;line-height:1.15;margin:0 0 10px;font-weight:600}#specs table{border-collapse:collapse;width:100%}#specs td,#specs th{padding:6px 0;border-top:1px solid var(--line);text-align:right;font-weight:500;font-size:13.5px;vertical-align:top}#specs th{border:0;color:var(--dim)}#specs td:first-child{white-space:nowrap;text-align:left;color:var(--dim);padding-right:12px}#specs p{margin:9px 0 0;color:var(--dim);font-size:13.5px}
-#specs h3{font-size:13.5px;font-weight:500;color:var(--dim);margin:14px 0 6px}#q{display:flex;position:relative;margin:0 -6px;padding:0;border-radius:22px;background:rgba(255,255,255,.07)}#q button{flex:1}#q .th{top:0}
-#act{top:calc(var(--pad) + var(--st));right:calc(var(--pad) + var(--sr));display:flex;gap:10px}
-#env{top:calc(var(--pad) + var(--st));right:calc(var(--pad) + 62px + var(--sr))}
-#hide{top:calc(var(--pad) + var(--st));right:calc(var(--pad) + var(--sr));width:52px;height:52px;padding:14px;opacity:0;transition:opacity .4s}.on #hide{opacity:1}.clean #hide{opacity:.8}
-#rail{right:calc(var(--pad) + var(--sr));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;padding:5px;gap:2px;border-radius:38px}
-#rail button{width:66px;height:62px;padding:0;border-radius:33px;display:grid;place-content:center;justify-items:center;gap:3px;color:var(--dim);font-size:11.5px;letter-spacing:.005em}#rail button[aria-pressed=true]{background:var(--on);color:#fff;box-shadow:inset 0 1px .5px rgba(255,255,255,.38),0 1px 6px rgba(0,0,0,.14)}
-#rail [data-e][aria-pressed=true]{color:var(--fire)}
-#camw{bottom:calc(var(--pad) + var(--sb));left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);overflow-x:auto;scrollbar-width:none}#camw::-webkit-scrollbar{display:none}#cams{width:max-content;position:relative}#cams button{padding:0 15px}
-#pow{bottom:calc(var(--pad) + 62px + var(--sb));left:50%;transform:translate(-50%,0)}.on #pow.off{opacity:0;visibility:hidden;pointer-events:none}#pow .th{background:rgba(255,150,70,.30)}#mute{padding:0 13px;color:var(--dim)}#mute[aria-pressed=true]{color:#fff}#mute .w{transition:opacity .2s}#mute[aria-pressed=false] .w{opacity:0}#mute[aria-pressed=true] .x{opacity:0}
-[hidden]{display:none!important}
-#load{position:fixed;inset:0;background:#0c0e13;display:grid;place-content:center;gap:16px;z-index:9;transition:opacity .7s;padding:24px}#load.off{opacity:0;pointer-events:none}#load h1{font-size:clamp(28px,4vw,42px);line-height:1.06;margin:0;font-weight:600;letter-spacing:-.025em;max-width:13em;text-wrap:balance}#bar{height:4px;border-radius:2px;background:var(--line);width:min(420px,80vw);overflow:hidden}#bar i{display:block;height:100%;border-radius:2px;background:#fff;transform-origin:0 0;transform:scaleX(0);transition:transform .3s}#ltxt{margin:0;color:var(--dim)}.err{max-width:30em;font-size:17px}
-@media (max-width:1000px){.on #info.open~#top{opacity:0;visibility:hidden;pointer-events:none}#top{left:calc(var(--pad) + 62px + var(--sl));transform:none}#env{top:calc(var(--pad) + 62px + var(--st));right:calc(var(--pad) + var(--sr))}}
-@media (max-width:560px){button{padding:0 10px}#cams button{padding:0 12px}#env{right:auto;left:calc(var(--pad) + var(--sl))}#top button{padding:0 8px;font-size:14px}}
-@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
-</style>
-</head>
-<body>
-<canvas id="gl" aria-label="Vista 3D de los cazas"></canvas>
-<section id="info" class="g ui" data-r="26"><button id="infob" aria-label="Ficha técnica y calidad" aria-expanded="false"><svg viewBox="0 0 24 24"><g class="i"><path d="M12 11v6.200"/><path d="M12 7.200v.1" stroke-width="2.600"/></g><path class="x" d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></button><div id="specs"><h2 id="specname"></h2><div id="spect"></div><h3>Calidad</h3><div id="q" class="seg" role="group" aria-label="Calidad"><i class="th"></i><button data-q="ultra">Ultra</button><button data-q="eq">Equilibrado</button></div></div></section>
-<nav id="top" class="g ui seg" aria-label="Avión"><i class="th"></i><button data-mode="all">Los tres</button><button data-mode="f22">F-22A</button><button data-mode="f35">F-35A</button><button data-mode="su57">Su-57</button></nav>
-<nav id="env" class="g ui seg" aria-label="Escenario"><i class="th"></i><button data-scene="hangar">Hangar</button><button data-scene="studio">Estudio</button></nav>
-<button id="hide" class="g" aria-label="Ocultar o mostrar controles" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-<section id="rail" class="g ui" aria-label="Sistemas"><button data-e="1" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2"/><path d="M12 10c-.6-2.600.3-4.900 2.300-6.200M13.700 11c2-1.800 4.400-2.200 6.600-1.100M13.700 13c2.600.8 4.200 2.700 4.400 5.100M12 14c.6 2.600-.3 4.900-2.300 6.200M10.300 13c-2 1.800-4.400 2.200-6.600 1.100M10.300 11c-2.600-.8-4.200-2.700-4.400-5.100"/></svg><span>Motores</span></button><button data-t="bays"><svg viewBox="0 0 24 24"><path d="M2.500 6h4.300L5 14.500M21.500 6h-4.300L19 14.500"/><path d="M12 4c1.200 1.100 1.700 2.400 1.700 3.900v8.100l2.100 3.500H8.200l2.100-3.500V7.900C10.300 6.400 10.800 5.100 12 4Z"/></svg><span>Bodegas</span></button><button data-t="can"><svg viewBox="0 0 24 24"><path d="M2 17.500l4.500-2.200c4-.5 9-.5 15.500 0v3.200H5.500Z"/><path d="M8 12.200C9.500 8.300 13.200 5.300 19 4.200c.7 2.800.4 5.200-1 7.300-3.300-.4-6.700-.2-10 .7Z"/></svg><span>Cúpula</span></button></section>
-<section id="pow" class="g ui seg off" aria-label="Régimen de motores"><i class="th"></i><button data-l="idle">Ralentí</button><button data-l="mil">Militar</button><button data-l="ab">Poscombustión</button><button id="mute" aria-label="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500H4Z"/><path class="w" d="M15.500 9.300c1.500 1.500 1.500 3.900 0 5.400M18 6.800c2.900 2.900 2.900 7.500 0 10.400"/><path class="x" d="m16 9.700 4.600 4.600M20.600 9.700 16 14.300"/></svg></button></section>
-<div id="camw" class="g ui"><nav id="cams" class="seg" aria-label="Cámaras"><i class="th"></i></nav></div>
-<div id="load"><h1>Tres cazas de quinta generación, metro a metro</h1><div id="bar"><i></i></div><p id="ltxt">Preparando</p></div>
-<script type="importmap">{"imports":{"three":"./three-0.170.0.min.js"}}</script>
-<script type="module" src="./__APP__"></script>
-<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>Quinta generación: F-22A, F-35A y Su-57 a escala real</title>
+    <meta
+      name="description"
+      content="Visor 3D interactivo a escala real de los cazas F-22A Raptor, F-35A Lightning II y Su-57 Felon. Se ven juntos en un hangar técnico o de uno en uno en un estudio fotográfico vacío, girando y acercando con el dedo. Tiene cámaras de perfil, frontal, toberas, tren, bodegas, cúpula y puesto del piloto, abre bodegas y cúpula y enciende los motores, del ralentí a la poscombustión, con sonido."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c0e13" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Cazas 3D" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link
+      rel="apple-touch-startup-image"
+      href="icons/splash-1668x2388.png"
+      media="(device-width:834px) and (device-height:1194px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="icons/splash-2388x1668.png"
+      media="(device-width:834px) and (device-height:1194px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="icons/splash-1668x2420.png"
+      media="(device-width:834px) and (device-height:1210px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="icons/splash-2420x1668.png"
+      media="(device-width:834px) and (device-height:1210px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)"
+    />
+    <style>
+      :root{--ink:#fff;--dim:rgba(255,255,255,.84);--line:rgba(255,255,255,.14);--on:rgba(255,255,255,.20);--fire:#ffa45c;--pad:16px;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--ez:cubic-bezier(.32,.72,0,1)}
+      *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+      html,body{margin:0;height:100%;overflow:hidden;background:#0c0e13;color:var(--ink);font:500 15px/1.3 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+      #gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}
+      button{font:inherit;color:inherit;background:none;border:0;padding:0 16px;min-height:44px;min-width:44px;border-radius:22px;cursor:pointer;touch-action:manipulation;white-space:nowrap;position:relative;z-index:1;transition:color .25s,opacity .25s,transform .35s var(--ez)}
+      button:active{transform:scale(.95)}button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+      svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+      /* El cristal (refracción, difuminado y brillos del canto) lo dibuja el sombreador detrás de cada .g */
+      .g{position:fixed;border-radius:26px;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+      .ui{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}.on .ui{opacity:1;visibility:visible;transition:opacity .4s}.on.clean .ui{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
+      .seg{display:flex;align-items:center;padding:4px}.seg button{color:var(--dim)}.seg button[aria-pressed=true]{color:#fff}
+      .th{position:absolute;left:0;top:4px;height:44px;width:0;border-radius:22px;background:var(--on);box-shadow:inset 0 1px .5px rgba(255,255,255,.38),inset 0 -1px .5px rgba(255,255,255,.10),0 1px 6px rgba(0,0,0,.14);transition:transform .5s var(--ez),width .5s var(--ez);pointer-events:none}
+      #top{top:calc(var(--pad) + var(--st));left:50%;transform:translateX(-50%)}
+      #info{top:calc(var(--pad) + var(--st));left:calc(var(--pad) + var(--sl));width:52px;overflow:hidden;transition:opacity .4s,width .45s var(--ez)}#info.open{width:330px}
+      #infob{width:52px;height:52px;border-radius:26px;padding:14px;display:block}#infob .i,#infob .x{transition:opacity .25s}#infob .x,#info.open #infob .i{opacity:0}#info.open #infob .x{opacity:1}
+      #specs{width:330px;padding:0 18px 16px;display:none}#info.open #specs{display:block}#specs h2{font-size:20px;letter-spacing:-.015em;line-height:1.15;margin:0 0 10px;font-weight:600}#specs table{border-collapse:collapse;width:100%}#specs td,#specs th{padding:6px 0;border-top:1px solid var(--line);text-align:right;font-weight:500;font-size:13.5px;vertical-align:top}#specs th{border:0;color:var(--dim)}#specs td:first-child{white-space:nowrap;text-align:left;color:var(--dim);padding-right:12px}#specs p{margin:9px 0 0;color:var(--dim);font-size:13.5px}
+      #specs h3{font-size:13.5px;font-weight:500;color:var(--dim);margin:14px 0 6px}#q{display:flex;position:relative;margin:0 -6px;padding:0;border-radius:22px;background:rgba(255,255,255,.07)}#q button{flex:1}#q .th{top:0}
+      #act{top:calc(var(--pad) + var(--st));right:calc(var(--pad) + var(--sr));display:flex;gap:10px}
+      #env{top:calc(var(--pad) + var(--st));right:calc(var(--pad) + 62px + var(--sr))}
+      #hide{top:calc(var(--pad) + var(--st));right:calc(var(--pad) + var(--sr));width:52px;height:52px;padding:14px;opacity:0;transition:opacity .4s}.on #hide{opacity:1}.clean #hide{opacity:.8}
+      #rail{right:calc(var(--pad) + var(--sr));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;padding:5px;gap:2px;border-radius:38px}
+      #rail button{width:66px;height:62px;padding:0;border-radius:33px;display:grid;place-content:center;justify-items:center;gap:3px;color:var(--dim);font-size:11.5px;letter-spacing:.005em}#rail button[aria-pressed=true]{background:var(--on);color:#fff;box-shadow:inset 0 1px .5px rgba(255,255,255,.38),0 1px 6px rgba(0,0,0,.14)}
+      #rail [data-e][aria-pressed=true]{color:var(--fire)}
+      #camw{bottom:calc(var(--pad) + var(--sb));left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);overflow-x:auto;scrollbar-width:none}#camw::-webkit-scrollbar{display:none}#cams{width:max-content;position:relative}#cams button{padding:0 15px}
+      #pow{bottom:calc(var(--pad) + 62px + var(--sb));left:50%;transform:translate(-50%,0)}.on #pow.off{opacity:0;visibility:hidden;pointer-events:none}#pow .th{background:rgba(255,150,70,.30)}#mute{padding:0 13px;color:var(--dim)}#mute[aria-pressed=true]{color:#fff}#mute .w{transition:opacity .2s}#mute[aria-pressed=false] .w{opacity:0}#mute[aria-pressed=true] .x{opacity:0}
+      [hidden]{display:none!important}
+      #load{position:fixed;inset:0;background:#0c0e13;display:grid;place-content:center;gap:16px;z-index:9;transition:opacity .7s;padding:24px}#load.off{opacity:0;pointer-events:none}#load h1{font-size:clamp(28px,4vw,42px);line-height:1.06;margin:0;font-weight:600;letter-spacing:-.025em;max-width:13em;text-wrap:balance}#bar{height:4px;border-radius:2px;background:var(--line);width:min(420px,80vw);overflow:hidden}#bar i{display:block;height:100%;border-radius:2px;background:#fff;transform-origin:0 0;transform:scaleX(0);transition:transform .3s}#ltxt{margin:0;color:var(--dim)}.err{max-width:30em;font-size:17px}
+      @media (max-width:1000px){.on #info.open~#top{opacity:0;visibility:hidden;pointer-events:none}#top{left:calc(var(--pad) + 62px + var(--sl));transform:none}#env{top:calc(var(--pad) + 62px + var(--st));right:calc(var(--pad) + var(--sr))}}
+      @media (max-width:560px){button{padding:0 10px}#cams button{padding:0 12px}#env{right:auto;left:calc(var(--pad) + var(--sl))}#top button{padding:0 8px;font-size:14px}}
+      @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+    </style>
+  </head>
+  <body>
+    <canvas id="gl" aria-label="Vista 3D de los cazas"></canvas>
+    <section id="info" class="g ui" data-r="26">
+      <button id="infob" aria-label="Ficha técnica y calidad" aria-expanded="false">
+        <svg viewBox="0 0 24 24">
+          <g class="i">
+            <path d="M12 11v6.200" />
+            <path d="M12 7.200v.1" stroke-width="2.600" />
+          </g>
+          <path class="x" d="M6.500 6.500l11 11M17.500 6.500l-11 11" />
+        </svg>
+      </button>
+      <div id="specs">
+        <h2 id="specname"></h2>
+        <div id="spect"></div>
+        <h3>Calidad</h3>
+        <div id="q" class="seg" role="group" aria-label="Calidad">
+          <i class="th"></i><button data-q="ultra">Ultra</button><button data-q="eq">Equilibrado</button>
+        </div>
+      </div>
+    </section>
+    <nav id="top" class="g ui seg" aria-label="Avión">
+      <i class="th"></i><button data-mode="all">Los tres</button><button data-mode="f22">F-22A</button><button data-mode="f35">F-35A</button
+      ><button data-mode="su57">Su-57</button>
+    </nav>
+    <nav id="env" class="g ui seg" aria-label="Escenario">
+      <i class="th"></i><button data-scene="hangar">Hangar</button><button data-scene="studio">Estudio</button>
+    </nav>
+    <button id="hide" class="g" aria-label="Ocultar o mostrar controles" aria-pressed="false">
+      <svg viewBox="0 0 24 24">
+        <path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    </button>
+    <section id="rail" class="g ui" aria-label="Sistemas">
+      <button data-e="1" aria-pressed="false">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8.500" />
+          <circle cx="12" cy="12" r="2" />
+          <path
+            d="M12 10c-.6-2.600.3-4.900 2.300-6.200M13.700 11c2-1.800 4.400-2.200 6.600-1.100M13.700 13c2.600.8 4.200 2.700 4.400 5.100M12 14c.6 2.600-.3 4.900-2.300 6.200M10.300 13c-2 1.800-4.400 2.200-6.600 1.100M10.300 11c-2.600-.8-4.200-2.700-4.400-5.100"
+          /></svg
+        ><span>Motores</span></button
+      ><button data-t="bays">
+        <svg viewBox="0 0 24 24">
+          <path d="M2.500 6h4.300L5 14.500M21.500 6h-4.300L19 14.500" />
+          <path d="M12 4c1.200 1.100 1.700 2.400 1.700 3.900v8.100l2.100 3.500H8.200l2.100-3.500V7.900C10.300 6.400 10.800 5.100 12 4Z" /></svg
+        ><span>Bodegas</span></button
+      ><button data-t="can">
+        <svg viewBox="0 0 24 24">
+          <path d="M2 17.500l4.500-2.200c4-.5 9-.5 15.500 0v3.200H5.500Z" />
+          <path d="M8 12.200C9.500 8.300 13.200 5.300 19 4.200c.7 2.800.4 5.200-1 7.300-3.300-.4-6.700-.2-10 .7Z" /></svg
+        ><span>Cúpula</span>
+      </button>
+    </section>
+    <section id="pow" class="g ui seg off" aria-label="Régimen de motores">
+      <i class="th"></i><button data-l="idle">Ralentí</button><button data-l="mil">Militar</button><button data-l="ab">Poscombustión</button
+      ><button id="mute" aria-label="Sonido" aria-pressed="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500H4Z" />
+          <path class="w" d="M15.500 9.300c1.500 1.500 1.500 3.900 0 5.400M18 6.800c2.900 2.900 2.900 7.500 0 10.400" />
+          <path class="x" d="m16 9.700 4.600 4.600M20.600 9.700 16 14.300" />
+        </svg>
+      </button>
+    </section>
+    <div id="camw" class="g ui">
+      <nav id="cams" class="seg" aria-label="Cámaras"><i class="th"></i></nav>
+    </div>
+    <div id="load">
+      <h1>Tres cazas de quinta generación, metro a metro</h1>
+      <div id="bar"><i></i></div>
+      <p id="ltxt">Preparando</p>
+    </div>
+    <script type="importmap">
+      {"imports":{"three":"./three-0.170.0.min.js"}}
+    </script>
+    <script type="module" src="./__APP__"></script>
+    <script>
+      if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    </script>
+  </body>
 </html>

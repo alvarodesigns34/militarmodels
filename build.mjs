@@ -3,7 +3,8 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 
-const OUT = 'dist', THREE = 'three-0.170.0.min.js';
+const OUT = 'dist',
+  THREE = 'three-0.170.0.min.js';
 const hash = b => createHash('sha256').update(b).digest('hex').slice(0, 10);
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync('public', OUT, { recursive: true });
@@ -11,10 +12,24 @@ fs.copyFileSync('node_modules/three/build/three.module.min.js', `${OUT}/${THREE}
 fs.copyFileSync('node_modules/three/LICENSE', `${OUT}/three-LICENSE.txt`);
 
 const r = await build({
-  entryPoints: ['src/main.js'], bundle: true, format: 'esm', target: 'safari16.4', write: false, charset: 'utf8', legalComments: 'none',
-  plugins: [{ name: 'three', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: 'three', external: true })); } }],
+  entryPoints: ['src/main.js'],
+  bundle: true,
+  format: 'esm',
+  target: 'safari16.4',
+  write: false,
+  charset: 'utf8',
+  legalComments: 'none',
+  plugins: [
+    {
+      name: 'three',
+      setup(b) {
+        b.onResolve({ filter: /^three$/ }, () => ({ path: 'three', external: true }));
+      },
+    },
+  ],
 });
-const js = r.outputFiles[0].contents, app = `app.${hash(js)}.js`;
+const js = r.outputFiles[0].contents,
+  app = `app.${hash(js)}.js`;
 fs.writeFileSync(`${OUT}/${app}`, js);
 fs.writeFileSync(`${OUT}/index.html`, fs.readFileSync('src/index.html', 'utf8').replace('__APP__', app));
 

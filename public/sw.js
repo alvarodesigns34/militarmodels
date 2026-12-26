@@ -1,12 +1,24 @@
 // __VERSION__ y __FILES__ los rellena build.mjs: cada despliegue con cambios crea una caché nueva.
-const PREFIX = 'cazas-', CACHE = PREFIX + '__VERSION__', FILES = __FILES__;
+const PREFIX = 'cazas-',
+  CACHE = PREFIX + '__VERSION__',
+  FILES = __FILES__;
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(
+    caches
+      .keys()
+      .then(ks => Promise.all(ks.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
 });
 
 /** Página: primero la red (para recibir versiones nuevas) y, si falla o tarda más de 4 s, la copia guardada. */
