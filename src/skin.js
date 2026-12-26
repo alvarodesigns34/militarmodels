@@ -542,6 +542,9 @@ export class Atlas {
       t.magFilter = THREE.LinearFilter;
       t.anisotropy = N > 1024 ? 8 : 4;
       t.needsUpdate = true;
+      t.onUpdate = () => {
+        t.image.data = null; // ya está en la GPU: libera unos 16 MB por textura
+      };
       return t;
     };
     return { map: mk(alb, true), normalMap: mk(nrm), orm: mk(orm) };

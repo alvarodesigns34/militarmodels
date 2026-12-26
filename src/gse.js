@@ -722,11 +722,16 @@ function drums(S, x, z) {
   for (const q of [-0.3, 0.46, 1.22]) S.geom(rbox(0.1, 0.1, 1.3, 0.006), 'tan', { pos: [x + q, 0.06, z + 0.3], tint: 0.42 });
 }
 
+/** Grupo de arranque: va junto al F-35 en la comparativa. */
+export function startCart() {
+  const S = new Soup();
+  gpu(S, 1.4, 9.4, -0.1);
+  return S;
+}
 export function groundEquipment() {
   const S = new Soup();
-  tractor(S, 18.4, -1.2, 0.12);
-  towbar(S, 23, -1.0, Math.PI + 0.05);
-  gpu(S, 1.4, 9.4, -0.1);
+  tractor(S, 20.5, 7.3, 0.12); // fuera de la línea de los tres chorros
+  towbar(S, 25.1, 7.5, Math.PI + 0.05);
   trolley(S);
   for (const [x, z] of [
     [-12.4, -4.2],

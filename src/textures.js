@@ -1,6 +1,6 @@
 // Texturas del hangar generadas en la GPU al arrancar: hormigón, chapa grecada y cubierta. No se incrusta ni se descarga ninguna imagen.
 import * as THREE from 'three';
-import { Pass } from './env.js';
+import { Pass } from './pass.js';
 
 const LIB = `varying vec2 vUv; precision highp int;
  float h(ivec2 p,int s){ uvec3 v=uvec3(uint(p.x),uint(p.y),uint(s))*uvec3(1597334677u,3812015801u,2798796415u); uint n=(v.x^v.y^v.z)*1597334677u; n^=n>>15; n*=2246822519u; n^=n>>13; return float(n)*(1./4294967295.); }
@@ -37,7 +37,6 @@ export function makeTextures(r) {
         p = new Pass(fs);
       p.render(r, t);
       p.m.dispose();
-      p.q.geometry.dispose();
       r.setRenderTarget(null);
       return t.texture;
     };

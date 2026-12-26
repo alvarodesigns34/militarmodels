@@ -27,6 +27,7 @@ export class UI {
     this.warm = 0;
   }
   progress(k, t) {
+    performance.mark(t);
     $('#bar i').style.transform = `scaleX(${k})`;
     $('#ltxt').textContent = t;
   }
@@ -62,6 +63,7 @@ export class UI {
     on('[data-scene]', b => {
       if (S.scene !== b.dataset.scene) A.setScene(b.dataset.scene);
     });
+    on('#night', () => A.setNight(!S.night));
     on('[data-q]', b => A.setQuality(b.dataset.q));
     on('[data-t]', b => A.toggle(b.dataset.t));
     on('[data-cam]', b => {
@@ -86,6 +88,9 @@ export class UI {
       this.touch();
     });
     new MutationObserver(() => this.touch()).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    // iPadOS amplía la página con dos dedos sobre los paneles aunque el lienzo lo impida
+    for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
+    if (S.snd) document.addEventListener('pointerup', () => S.snd && A.snd.start(), { once: true });
     this.P = [...$$('.g')].map(e => ({ e, a: 0 }));
     this.sync();
   }
@@ -93,7 +98,7 @@ export class UI {
   thumbs() {
     for (const s of $$('.seg')) {
       const t = $('.th', s),
-        b = $('button[aria-pressed=true]:not([hidden]):not(#mute)', s);
+        b = $('button[aria-pressed=true]:not([hidden]):not(#night)', s);
       if (!t) continue;
       if (!b || !b.offsetWidth) {
         t.style.opacity = 0;
@@ -117,9 +122,10 @@ export class UI {
     pr('[data-e]', () => S.eng !== 'off');
     pr('[data-l]', b => b.dataset.l === S.eng);
     pr('#mute', () => S.snd);
+    pr('#night', () => S.night);
+    $('#night').setAttribute('aria-label', { hangar: 'Hangar de noche', studio: 'Estudio oscuro', pista: 'Pista de noche' }[S.scene]);
     const all = S.mode === 'all';
     for (const b of $$('[data-cam]')) b.hidden = all !== /comp|back/.test(b.dataset.cam);
-    $('[data-mode="all"]').hidden = S.scene === 'studio';
     $('#pow').classList.toggle('off', S.eng === 'off');
     document.body.classList.toggle('all', all);
     if (this.key !== S.mode) {

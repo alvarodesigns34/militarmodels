@@ -561,8 +561,8 @@ export class Jet {
     patch(this.glass, this.U, {
       key: 'glass' + (gold ? 1 : 0),
       head: 'uniform float uGl;',
-      end: `float fr=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); float al=mix(${gold ? '.27' : '.46'},.84,fr); if(!gl_FrontFacing) al*=.38;`,
-      out: `vec3 sG=totalSpecular; sG=mix(sG/(1.+max(sG.r,max(sG.g,sG.b))*4.2)*.62,sG,uGl); gl_FragColor.rgb=sG+(totalDiffuse+${gold ? 'vec3(.12,.085,.040)' : 'vec3(.11,.085,.040)'}*.30)*al; gl_FragColor.a=al;`,
+      end: `float fr=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.); float al=mix(${gold ? '.40' : '.46'},.86,fr); if(!gl_FrontFacing) al*=.38;`,
+      out: `vec3 sG=totalSpecular; sG=mix(sG/(1.+max(sG.r,max(sG.g,sG.b))*4.2)*.62,sG,uGl); gl_FragColor.rgb=sG+(totalDiffuse+(irradiance+iblIrradiance)*${gold ? 'vec3(.078,.045,.0095)' : 'vec3(.030,.023,.013)'})*al; gl_FragColor.a=al;`,
     });
     const G = (this.can = new THREE.Group()),
       pv = V3(...c.pivot);
@@ -608,7 +608,19 @@ export class Jet {
     }
     this.innerMat = inner;
     add(c.frame, this.det, G, true);
+    // cara interior aparte (solo con la cúpula abierta): una malla a doble cara obligaría a recompilar en cada fotograma
+    this.glassB = this.glass.clone();
+    this.glassB.side = THREE.BackSide;
+    this.glassB.onBeforeCompile = this.glass.onBeforeCompile;
+    this.glassB.customProgramCacheKey = this.glass.customProgramCacheKey;
     add(c.glass, this.glass, G, true);
+    {
+      const m = G.children[G.children.length - 1];
+      this.backGlass = new THREE.Mesh(m.geometry, this.glassB);
+      this.backGlass.renderOrder = 4;
+      this.backGlass.visible = false;
+      G.add(this.backGlass);
+    }
     if (c.fixedGlass) {
       add(c.fixedFrame, this.det, this.geo);
       add(c.fixedGlass, this.glass, this.geo);
@@ -811,6 +823,7 @@ export class Jet {
           side: 2,
           depthWrite: false,
           envMapIntensity: 1.2,
+          forceSinglePass: true,
         }),
       );
       const sy = new THREE.Mesh(
@@ -820,6 +833,7 @@ export class Jet {
           transparent: true,
           depthWrite: false,
           side: 2,
+          forceSinglePass: true,
           blending: THREE.CustomBlending,
           blendSrc: THREE.OneFactor,
           blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -977,13 +991,7 @@ export class Jet {
         d = this.canD;
       this.can.quaternion.setFromAxisAngle(d.ax, -d.ang * e);
       this.can.position.copy(d.rest);
-      {
-        const sd = this.canT > 0.01 ? THREE.DoubleSide : THREE.FrontSide;
-        if (this.glass.side !== sd) {
-          this.glass.side = sd;
-          this.glass.needsUpdate = true;
-        }
-      }
+      this.backGlass.visible = this.canT > 0.01;
       /* abierta se ve también la cara interior */ if (d.slide) this.can.position.addScaledVector(d.slide, e);
     }
     this.gunT += clamp(this.gunTo - this.gunT, -dt * 7, dt * 7);

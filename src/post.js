@@ -1,6 +1,6 @@
 // Postproceso: HDR multimuestreado → acumulación progresiva en reposo → bloom en cadena mip → ACES filmic → sRGB.
 import * as THREE from 'three';
-import { Pass } from './env.js';
+import { Pass } from './pass.js';
 const RT = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(2, w), Math.max(2, h), { type: THREE.HalfFloatType, depthBuffer: false, ...o });
 export class Post {
   constructor(r) {
@@ -61,7 +61,7 @@ export class Post {
     );
     this.dm = new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide });
   }
-  resize(w, h, samples, levels) {
+  resize(w, h, samples, levels, cw = w, ch = h) {
     this.dispose();
     this.main = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples });
     this.acc = RT(w, h);
@@ -75,6 +75,8 @@ export class Post {
     }
     this.w = w;
     this.h = h;
+    this.cw = cw; // tamaño del lienzo: el revelado siempre se hace a resolución nativa
+    this.ch = ch;
     this.fl?.dispose();
     this.fl = null;
     this.fd = false;
@@ -114,20 +116,21 @@ export class Post {
     r.setClearColor(c0, a0);
     r.setRenderTarget(null);
   }
-  /** n = fotogramas acumulados en reposo (0 = cámara en movimiento, imagen directa). */
-  finish(time, n = 0, live = false) {
+  /** Suma el búfer actual a la media de n muestras. Con n = 0 se muestra directamente. */
+  accumulate(n) {
     const r = this.r;
-    let src = this.main;
-    if (n > 0) {
-      const ac = r.autoClear;
-      r.autoClear = false;
-      this.ac.u.t.value = this.main.texture;
-      this.ac.u.a.value = 1 / n;
-      this.ac.render(r, this.acc);
-      r.autoClear = ac;
-      src = this.acc;
-    }
-    this.src = src;
+    this.src = this.main;
+    if (n < 1) return;
+    const ac = r.autoClear;
+    r.autoClear = false;
+    this.ac.u.t.value = this.main.texture;
+    this.ac.u.a.value = 1 / n;
+    this.ac.render(r, this.acc);
+    r.autoClear = ac;
+    this.src = this.acc;
+  }
+  /** Resplandor y revelado final. n = muestras acumuladas. */
+  finish(time, n = 0, live = 0) {
     this.n = n;
     this.glow(live);
     this.compose(time, live);
@@ -164,7 +167,7 @@ export class Post {
     c.fl.value = live > 1 ? this.fl.texture : null;
     c.uL.value = live;
     c.uTime.value = time % 300;
-    c.res.value.set(this.w, this.h);
+    c.res.value.set(this.cw, this.ch);
     c.tm.value = this.n > 1 ? 1 : time % 1000;
     this.cp.render(this.r, null);
   }

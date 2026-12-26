@@ -12,7 +12,7 @@ const smooth = (a, b, x) => {
 
 const VS =
   'varying vec3 p; varying vec3 c; void main(){ p=position; c=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
-const FS = `varying vec3 p; varying vec3 c; uniform float uT,uAB,uJ,uP; uniform vec4 uR; uniform vec3 uB;
+const FS = `varying vec3 p; varying vec3 c; uniform float uT,uAB,uJ,uP; uniform vec4 uR; uniform vec3 uB,uC1,uC2;
 float h31(vec3 q){ q=fract(q*.1031); q+=dot(q,q.zyx+31.32); return fract((q.x+q.y)*q.z); }
 float ns(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
 vec4 fl(vec3 q){ float x=q.x/uB.x; if(x<0.||x>1.) return vec4(0.);
@@ -24,7 +24,7 @@ vec4 fl(vec3 q){ float x=q.x/uB.x; if(x<0.||x>1.) return vec4(0.);
   float shell=exp(-pow((r-.72)*3.6,2.))*.46+exp(-r2*2.4)*.16, core=exp(-r2*4.2);
   float u=q.x/uP+.12,k=floor(u),t=fract(u)-.5; float dec=exp(-k*.26)*smoothstep(.72,.34,x);
   float w=1.-(abs(t)*2.1+r*1.75), dia=smoothstep(0.,.85,w)*1.5+exp(-pow(w*7.,2.))*.20*step(abs(t),.5);
-  vec3 o=vec3(1.,.27,.045)*shell*fade*1.15+mix(vec3(.34,.40,1.),vec3(1.,.40,.14),smoothstep(.10,.55,x))*core*fade*1.7+vec3(1.,.66,.42)*dia*dec*3.6*smoothstep(0.,.03,x);
+  vec3 o=uC1*shell*fade*1.15+mix(vec3(.34,.40,1.),mix(vec3(1.,.40,.14),uC1,.4),smoothstep(.10,.55,x))*core*fade*1.7+uC2*dia*dec*3.6*smoothstep(0.,.03,x);
   return vec4(o,1.); }
 void main(){ vec3 d=normalize(p-c); vec3 iv=1./d; vec3 a=(vec3(0.,-uB.yz)-c)*iv,b=(vec3(uB.x,uB.yz)-c)*iv; vec3 mn=min(a,b),mx=max(a,b); float t0=max(max(mn.x,mn.y),max(mn.z,0.)),t1=min(mx.x,min(mx.y,mx.z)); if(t1<=t0) discard;
   const int N=30; float dt=(t1-t0)/float(N); float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uJ); vec3 s=vec3(0.); for(int i=0;i<N;i++) s+=fl(c+d*(t0+(float(i)+j)*dt)).rgb; s*=dt*uAB*(.93+.07*sin(uT*61.)*sin(uT*37.)); gl_FragColor=vec4(min(s*1.05,vec3(14.)),1.); }`;
@@ -54,6 +54,9 @@ export class Engines {
               uJ: { value: 0 },
               uP: { value: two ? 0.74 : z.n.r * 2.45 },
               uR: { value: new THREE.Vector4(...r) },
+              // la tobera plana del F-22 mezcla antes el aire: penacho más corto, rosado y pálido
+              uC1: { value: two ? new THREE.Vector3(1, 0.24, 0.17) : new THREE.Vector3(1, 0.27, 0.045) },
+              uC2: { value: two ? new THREE.Vector3(1, 0.6, 0.62) : new THREE.Vector3(1, 0.66, 0.42) },
               uB: { value: new THREE.Vector3(L, by, bz) },
             },
             transparent: true,
@@ -198,134 +201,5 @@ export class Engines {
         k++;
       }
     return { n, ab: a, thr: h, k };
-  }
-}
-
-/** Sonido procedural: rugido de chorro (ruido filtrado), silbido de compresor (osciladores) y crepitar de la poscombustión. */
-export class Sound {
-  constructor() {
-    this.on = true;
-  }
-  start() {
-    // debe llamarse dentro de un toque
-    if (this.c) {
-      this.c.resume?.();
-      return;
-    }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    try {
-      if (navigator.audioSession) navigator.audioSession.type = 'playback';
-    } catch {
-      /* no disponible */
-    }
-    const c = (this.c = new AC()),
-      sr = c.sampleRate,
-      buf = c.createBuffer(2, sr * 5, sr);
-    for (let ch = 0; ch < 2; ch++) {
-      const d = buf.getChannelData(ch);
-      let b = 0;
-      for (let i = 0; i < d.length; i++) {
-        const w = Math.random() * 2 - 1;
-        b = (b + 0.035 * w) / 1.035;
-        d[i] = b * 2.6 + w * 0.16;
-      }
-      for (let i = 0; i < 2000; i++) {
-        const k = i / 2000;
-        d[i] = d[i] * k + d[d.length - 2000 + i] * (1 - k);
-      }
-    }
-    const g = v => {
-        const x = c.createGain();
-        x.gain.value = v;
-        return x;
-      },
-      f = (t, q, F) => {
-        const x = c.createBiquadFilter();
-        x.type = t;
-        x.Q.value = q;
-        x.frequency.value = F;
-        return x;
-      },
-      src = r => {
-        const s = c.createBufferSource();
-        s.buffer = buf;
-        s.loop = true;
-        s.loopEnd = 5 - 2000 / sr;
-        s.playbackRate.value = r;
-        s.start(0, Math.random() * 3);
-        return s;
-      };
-    const out = (this.out = g(0)),
-      cp = c.createDynamicsCompressor();
-    cp.threshold.value = -16;
-    cp.ratio.value = 5;
-    out.connect(cp);
-    cp.connect(c.destination);
-    this.roF = f('lowpass', 0.4, 200);
-    this.ro = g(0);
-    src(1).connect(this.roF);
-    this.roF.connect(this.ro);
-    this.ro.connect(out);
-    this.hiF = f('bandpass', 0.7, 2400);
-    this.hi = g(0);
-    src(1.3).connect(this.hiF);
-    this.hiF.connect(this.hi);
-    this.hi.connect(out);
-    const ws = c.createWaveShaper(),
-      cv = new Float32Array(512);
-    for (let i = 0; i < 512; i++) {
-      const x = i / 256 - 1;
-      cv[i] = Math.sign(x) * Math.pow(Math.abs(x), 2.4) * 3;
-    }
-    ws.curve = cv;
-    this.ab = g(0);
-    const lf = f('lowpass', 0.6, 420);
-    src(0.42).connect(ws);
-    ws.connect(lf);
-    lf.connect(this.ab);
-    this.ab.connect(out);
-    this.wh = g(0);
-    const wf = f('lowpass', 0.5, 6500);
-    wf.connect(this.wh);
-    this.wh.connect(out);
-    this.os = [
-      [1, 0.5],
-      [1.503, 0.28],
-      [2.02, 0.16],
-      [0.252, 0.5],
-    ].map(([k, a]) => {
-      const o = c.createOscillator();
-      o.type = k < 1 ? 'triangle' : 'sine';
-      o.frequency.value = 100;
-      const q = g(a);
-      o.connect(q);
-      q.connect(wf);
-      o.start();
-      return [o, k];
-    });
-  }
-  update(s, dist, visible = true) {
-    const c = this.c;
-    if (!c) return;
-    const t = c.currentTime,
-      S = (p, v, k = 0.08) => p.setTargetAtTime(v, t, k),
-      d = clamp(1.25 - dist / 46, 0.35, 1.1);
-    if (s.n < 0.01 && c.state === 'running' && this.quiet++ > 90) {
-      c.suspend();
-      return;
-    }
-    if (s.n >= 0.01) {
-      this.quiet = 0;
-      if (c.state === 'suspended' && visible) c.resume();
-    }
-    S(this.out.gain, this.on && visible ? d * 0.8 : 0, 0.12);
-    S(this.ro.gain, 0.02 * s.n + 0.55 * s.n ** 3 * (0.35 + s.thr));
-    S(this.roF.frequency, 90 + 520 * s.n * s.n + 500 * s.thr);
-    S(this.hi.gain, 0.1 * s.n ** 2 * (1 + s.thr));
-    S(this.hiF.frequency, 900 + 2600 * s.n);
-    S(this.ab.gain, 1.5 * s.ab, 0.05);
-    S(this.wh.gain, 0.075 * smooth(0.03, 0.3, s.n) * (1 - 0.55 * s.thr));
-    for (const [o, k] of this.os) S(o.frequency, (90 + 2650 * s.n ** 1.35) * k);
   }
 }

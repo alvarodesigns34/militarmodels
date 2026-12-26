@@ -38,7 +38,8 @@ export async function open({ width = 1194, height = 834, dpr = 1, hash = 'test',
     page = await ctx.newPage(),
     errors = [];
   page.on('console', m => {
-    if (m.type() === 'error' || (m.type() === 'warning' && /THREE|INVALID|error/i.test(m.text()) && !/KHR_parallel|ReadPixels/.test(m.text()))) errors.push(m.text().slice(0, 900));
+    if (m.type() === 'error' || (m.type() === 'warning' && /THREE|INVALID|error/i.test(m.text()) && !/KHR_parallel|ReadPixels/.test(m.text())))
+      errors.push(m.text().slice(0, 900));
   });
   page.on('pageerror', e => errors.push('EXCEPCIÓN ' + e.message));
   await page.goto(srv.url + (hash ? '#' + hash : ''));
@@ -78,8 +79,8 @@ export const settle = (page, js, n = 12, secs = 5) =>
       sync();
       a.ui.touch(0.05);
       await new Promise(r => setTimeout(r, 650));
-      a.ui.glass(a.post.cp.u, innerWidth / a.post.w);
-      a.post.compose(a.time, a.eng.live ? 1 : 0);
+      a.ui.glass(a.post.cp.u, innerWidth / a.cv.width);
+      a.post.compose(a.time, a.eng.live ? (a.eng.state().ab > 0.004 ? 2 : 1) : 0);
       return { mover: Math.round(first), reposo: Math.round((performance.now() - t - 650) / Math.max(1, n)), ...info };
     },
     [js, n, secs],
