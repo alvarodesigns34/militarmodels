@@ -706,16 +706,16 @@ export function buildF35() {
     d1 = v => saw(10.4, 0.2, 1.2, 3, 0.1)(v);
   door(ac, { name: 'main_o', v0: 0.62, v1: 1.2, x0: d0, x1: d1, hinge: 'v1', side: 2, teeth: 2, group: 'main', open: 98 });
   door(ac, { name: 'main_i', v0: 0.2, v1: 0.62, x0: d0, x1: d1, hinge: 'v0', side: 2, teeth: 2, group: 'main', open: 84 });
-  bay(ac.detail, { ac, x0: 6.34, x1: 10.44, z0: 0.21, z1: 1.21, yt: 1.66, yb: 0.99, ribs: 9, seed: 2, mirror: true });
+  bay(ac.well('main'), { ac, shell: ac.detail, x0: 6.34, x1: 10.44, z0: 0.21, z1: 1.21, yt: 1.66, yb: 0.99, ribs: 9, seed: 2, mirror: true });
   for (const s of [1, -1]) {
-    ejector(ac.detail, 8.3, 1.36, 0.42 * s, 1.5, 'lgrey', 0.24);
+    ejector(ac.well('main'), 8.3, 1.36, 0.42 * s, 1.5, 'lgrey', 0.24);
     ac.bays.push({ bay: 'main', type: 'AIM120D', pos: [8.25, 1.22, 0.42 * s], drop: 1, side: s });
     if (s > 0) {
-      ejector(ac.detail, 8.5, 1.56, 0.85, 1.4, 'lgrey', 0.05);
+      ejector(ac.well('main'), 8.5, 1.56, 0.85, 1.4, 'lgrey', 0.05);
       ac.bays.push({ bay: 'main', type: 'GBU31', pos: [8.45, 1.3, 0.86], drop: 1, side: s });
     } else {
-      ejector(ac.detail, 8.4, 1.56, -0.87, 2.6, 'lgrey', 0.05);
-      ac.detail.geom(rbox(3.0, 0.09, 0.12, 0.012), 'grey', { pos: [8.4, 1.5, -0.87] });
+      ejector(ac.well('main'), 8.4, 1.56, -0.87, 2.6, 'lgrey', 0.05);
+      ac.well('main').geom(rbox(3.0, 0.09, 0.12, 0.012), 'grey', { pos: [8.4, 1.5, -0.87] });
       for (const [x, z] of [
         [7.45, -0.99],
         [7.45, -0.75],

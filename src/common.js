@@ -445,7 +445,7 @@ export function door(
 }
 
 /** Interior de bodega: paredes, cuadernas, larguerillos, mazos de cable, tuberías y luces. */
-export function bay(S, { x0, x1, z0, z1, yt, yb, col = 'bay', ribs = 8, seed = 1, cables = true, mirror = false, ac = null }) {
+export function bay(S, { x0, x1, z0, z1, yt, yb, col = 'bay', ribs = 8, seed = 1, cables = true, mirror = false, ac = null, shell = null }) {
   const B = new Soup(),
     xs = stations(x0, x1, 0.2),
     inC = [(x0 + x1) / 2, yt - 0.25, (z0 + z1) / 2];
@@ -465,6 +465,7 @@ export function bay(S, { x0, x1, z0, z1, yt, yb, col = 'bay', ribs = 8, seed = 1
   );
   const zs = [0, 0.25, 0.5, 0.75, 1].map(t => lerp(z0, z1, t));
   for (const x of [x0, x1]) B.grid([zs.map(z => [x, yB(x, z), z]), zs.map(z => [x, yt, z])], { center: inC, tag: col, inv: true });
+  const walls = B.t.length;
   const H = yt - yB(lerp(x0, x1, 0.5), lerp(z0, z1, 0.5)),
     D = 0.045,
     wl = z => z === z0 || z === z0 + D / 2;
@@ -602,6 +603,14 @@ export function bay(S, { x0, x1, z0, z1, yt, yb, col = 'bay', ribs = 8, seed = 1
       }
       return [x, Math.min(y, t), z];
     });
+  }
+  if (shell) {
+    // las paredes van aparte: asoman por las rendijas de los pozos vecinos aunque la bodega esté cerrada
+    const W = new Soup();
+    W.p = B.p.splice(0, walls * 9);
+    W.t = B.t.splice(0, walls);
+    W.c = B.c.splice(0, walls);
+    shell.add(mirror ? W.both() : W);
   }
   S.add(mirror ? B.both() : B);
 }

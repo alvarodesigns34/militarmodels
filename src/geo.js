@@ -94,6 +94,53 @@ export function section(P, cr = [], seg = 5, sym0 = false, symN = false) {
 }
 
 /** Sopa de triángulos con etiquetas de material/región. */
+/** Numera cuaternas de enteros por orden de aparición: tabla de dispersión abierta sobre arreglos tipados. */
+class Dict {
+  constructor(n) {
+    let c = 64;
+    while (c < n) c *= 2;
+    this.alloc(c);
+    this.k = new Float64Array(c * 2);
+    this.n = 0;
+  }
+  alloc(c) {
+    this.mask = c - 1;
+    this.t = new Int32Array(c);
+  }
+  hash(a, b, c, d) {
+    let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791) ^ Math.imul(d, 50331653);
+    h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+    return (h ^ (h >>> 13)) & this.mask;
+  }
+  id(a, b, c, d) {
+    const k = this.k;
+    let i = this.hash(a, b, c, d);
+    for (; this.t[i]; i = (i + 1) & this.mask) {
+      const q = (this.t[i] - 1) * 4;
+      if (k[q] === a && k[q + 1] === b && k[q + 2] === c && k[q + 3] === d) return this.t[i] - 1;
+    }
+    const q = this.n * 4;
+    k[q] = a;
+    k[q + 1] = b;
+    k[q + 2] = c;
+    k[q + 3] = d;
+    this.t[i] = ++this.n;
+    if (this.n * 2 > this.mask) this.grow();
+    return this.n - 1;
+  }
+  grow() {
+    this.alloc((this.mask + 1) * 2);
+    const k = new Float64Array((this.mask + 1) * 2);
+    k.set(this.k);
+    this.k = k;
+    for (let j = 0; j < this.n; j++) {
+      let i = this.hash(k[j * 4], k[j * 4 + 1], k[j * 4 + 2], k[j * 4 + 3]);
+      while (this.t[i]) i = (i + 1) & this.mask;
+      this.t[i] = j + 1;
+    }
+  }
+}
+
 export class Soup {
   constructor() {
     this.p = [];
@@ -241,18 +288,10 @@ export class Soup {
       p = this.p,
       cosD = Math.cos((crease * Math.PI) / 180),
       cosS = soft ? Math.cos((soft[1] * Math.PI) / 180) : 1;
-    const key = new Map(),
-      vid = new Int32Array(nT * 3);
-    let nv = 0;
-    for (let i = 0; i < nT * 3; i++) {
-      const k = Math.round(p[i * 3] * 4000) + '_' + Math.round(p[i * 3 + 1] * 4000) + '_' + Math.round(p[i * 3 + 2] * 4000);
-      let v = key.get(k);
-      if (v === undefined) {
-        v = nv++;
-        key.set(k, v);
-      }
-      vid[i] = v;
-    }
+    const vid = new Int32Array(nT * 3),
+      K0 = new Dict(nT * 2);
+    for (let i = 0; i < nT * 3; i++) vid[i] = K0.id(Math.round(p[i * 3] * 4000), Math.round(p[i * 3 + 1] * 4000), Math.round(p[i * 3 + 2] * 4000), 0);
+    const nv = K0.n;
     const fn = new Float32Array(nT * 4),
       cnt = new Int32Array(nv + 1);
     for (let t = 0; t < nT; t++) {
@@ -277,13 +316,19 @@ export class Soup {
     const adj = new Int32Array(nT * 3),
       fill = cnt.slice();
     for (let i = 0; i < nT * 3; i++) adj[fill[vid[i]]++] = (i / 3) | 0;
-    const P = [],
-      N = [],
-      U = [],
-      CO = [],
-      RM = [],
-      I = [],
-      map = new Map();
+    const P = new Float32Array(nT * 9),
+      N = new Float32Array(nT * 9),
+      U = uvf ? new Float32Array(nT * 6) : null,
+      CO = mat ? new Float32Array(nT * 9) : null,
+      RM = mat ? new Float32Array(nT * 9) : null,
+      I = new Uint32Array(nT * 3),
+      K1 = new Dict(nT * 2),
+      names = new Map(), // región y tinte de cada vértice, como número
+      name = k => {
+        let v = names.get(k);
+        if (v === undefined) names.set(k, (v = names.size));
+        return v;
+      };
     for (let t = 0; t < nT; t++) {
       const n0 = fn[t * 4],
         n1 = fn[t * 4 + 1],
@@ -321,33 +366,45 @@ export class Soup {
           uv = r;
           reg = r[2];
         }
-        const kk = v + '|' + Math.round(x * 200) + '|' + Math.round(y * 200) + '|' + Math.round(z * 200) + '|' + reg + (tn ? tn : '');
-        let id = map.get(kk);
-        if (id === undefined) {
-          id = P.length / 3;
-          map.set(kk, id);
-          P.push(X, Y, Z);
-          N.push(x, y, z);
-          if (uv) U.push(uv[0], uv[1]);
+        const id0 = K1.n,
+          id = K1.id(v, (Math.round(x * 200) + 200) * 160801 + (Math.round(y * 200) + 200) * 401 + Math.round(z * 200) + 200, name(reg), tn ? name(tn) : -1);
+        if (id === id0) {
+          const o = id * 3;
+          P[o] = X;
+          P[o + 1] = Y;
+          P[o + 2] = Z;
+          N[o] = x;
+          N[o + 1] = y;
+          N[o + 2] = z;
+          if (uv) {
+            U[id * 2] = uv[0];
+            U[id * 2 + 1] = uv[1];
+          }
           if (M) {
             const q = (tn === null ? 1 : tn) * (this.vtint && this.vtint[tag] ? this.vtint[tag](X) : 1);
-            CO.push(M[0] * q, M[1] * q, M[2] * q);
-            RM.push(M[3], M[4], M[5] || 0);
+            CO[o] = M[0] * q;
+            CO[o + 1] = M[1] * q;
+            CO[o + 2] = M[2] * q;
+            RM[o] = M[3];
+            RM[o + 1] = M[4];
+            RM[o + 2] = M[5] || 0;
           }
         }
-        I.push(id);
+        I[i] = id;
       }
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-    if (uvf) g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    const n = K1.n,
+      g = new THREE.BufferGeometry(),
+      set = (k, a, c) => g.setAttribute(k, new THREE.BufferAttribute(a.slice(0, n * c), c));
+    set('position', P, 3);
+    set('normal', N, 3);
+    if (uvf) set('uv', U, 2);
     if (mat) {
-      g.setAttribute('color', new THREE.Float32BufferAttribute(CO, 3));
-      g.setAttribute('aRM', new THREE.Float32BufferAttribute(RM, 3));
+      set('color', CO, 3);
+      set('aRM', RM, 3);
     }
-    g.setAttribute('aAO', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3).fill(1), 1));
-    g.setIndex(P.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1));
+    g.setAttribute('aAO', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
+    g.setIndex(new THREE.BufferAttribute(n > 65535 ? I : new Uint16Array(I), 1));
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;
@@ -501,6 +558,113 @@ export function panel(S, { ss, xa, xb, LE, TE, tc, T, n = 10, nose = false, tag 
   /* la costilla de raíz toma la pintura del plano, no la del costado */ if (!tongue?.[1]) S.fan(loops[loops.length - 1], capTag || tag, d);
   return S;
 }
+
+/**
+ * Trocea una malla en bloques compactos de unos `max` triángulos (mitades sucesivas por el eje más largo).
+ * El dibujo es el mismo, pero los bloques fuera de cuadro se descartan enteros.
+ */
+export function tiles(g, max = 14000) {
+  const ix = g.index.array,
+    p = g.attributes.position.array,
+    nT = ix.length / 3;
+  if (nT <= max * 1.4) return [g];
+  const C = new Float32Array(nT * 3);
+  for (let t = 0; t < nT; t++) for (let k = 0; k < 3; k++) C[t * 3 + k] = p[ix[t * 3] * 3 + k] + p[ix[t * 3 + 1] * 3 + k] + p[ix[t * 3 + 2] * 3 + k];
+  const out = [],
+    remap = new Int32Array(p.length / 3).fill(-1);
+  const emit = T => {
+    T.sort(); // conserva el orden original de los triángulos
+    const I = new Uint32Array(T.length * 3),
+      V = [];
+    for (let i = 0; i < T.length; i++)
+      for (let k = 0; k < 3; k++) {
+        const v = ix[T[i] * 3 + k];
+        if (remap[v] < 0) {
+          remap[v] = V.length;
+          V.push(v);
+        }
+        I[i * 3 + k] = remap[v];
+      }
+    const o = new THREE.BufferGeometry();
+    for (const n in g.attributes) {
+      const a = g.attributes[n],
+        s = a.itemSize,
+        A = new a.array.constructor(V.length * s);
+      for (let i = 0; i < V.length; i++) for (let k = 0; k < s; k++) A[i * s + k] = a.array[V[i] * s + k];
+      o.setAttribute(n, new THREE.BufferAttribute(A, s, a.normalized));
+    }
+    for (const v of V) remap[v] = -1;
+    o.setIndex(new THREE.BufferAttribute(V.length > 65535 ? I : new Uint16Array(I), 1));
+    o.computeBoundingSphere();
+    o.computeBoundingBox();
+    out.push(o);
+  };
+  const cut = T => {
+    if (T.length <= max) return emit(T);
+    const lo = [1e9, 1e9, 1e9],
+      hi = [-1e9, -1e9, -1e9];
+    for (const t of T)
+      for (let k = 0; k < 3; k++) {
+        const v = C[t * 3 + k];
+        if (v < lo[k]) lo[k] = v;
+        if (v > hi[k]) hi[k] = v;
+      }
+    const e = [0, 1, 2].reduce((a, b) => (hi[b] - lo[b] > hi[a] - lo[a] ? b : a)),
+      m = (lo[e] + hi[e]) / 2;
+    let a = 0;
+    for (const t of T) if (C[t * 3 + e] < m) a++;
+    // si el corte por el centro queda descompensado, se corta por la mediana
+    let q = m;
+    if (Math.min(a, T.length - a) < T.length * 0.2) q = Float32Array.from(T, t => C[t * 3 + e]).sort()[T.length >> 1];
+    const A = T.filter(t => C[t * 3 + e] < q),
+      B = T.filter(t => !(C[t * 3 + e] < q));
+    if (!A.length || !B.length) return emit(T);
+    cut(A);
+    cut(B);
+  };
+  cut(Uint32Array.from({ length: nT }, (_, i) => i));
+  return out;
+}
+const drop = function () {
+  this.array = new this.array.constructor(0);
+};
+/**
+ * Deja una geometría terminada lista para la GPU: normales en 16 bits, rugosidad, metal, emisión y oclusión en un solo atributo,
+ * y sin copia en memoria de JavaScript una vez subida. No se puede modificar después.
+ * rm: el material lee esos canales · live: la posición se seguirá actualizando.
+ */
+export function pack(g, { rm = false, live = false } = {}) {
+  if (g.userData.packed) return g;
+  g.userData.packed = true;
+  const A = g.attributes,
+    n = A.position.count,
+    U = Math.round,
+    clip = v => Math.max(0, Math.min(65535, U(v)));
+  if (A.normal) {
+    const N = new Int16Array(n * 4),
+      s = A.normal.array;
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) N[i * 4 + k] = U(s[i * 3 + k] * 32767);
+    g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true));
+  }
+  if (!rm) g.deleteAttribute('aRM');
+  else {
+    const R = new Uint16Array(n * 4),
+      s = A.aRM.array,
+      o = A.aAO.array;
+    for (let i = 0; i < n; i++) {
+      R[i * 4] = clip(s[i * 3] * 65535);
+      R[i * 4 + 1] = clip(s[i * 3 + 1] * 65535);
+      R[i * 4 + 2] = clip((s[i * 3 + 2] / EMIT) * 65535);
+      R[i * 4 + 3] = clip(o[i] * 65535);
+    }
+    g.setAttribute('aRM', new THREE.BufferAttribute(R, 4, true));
+    g.deleteAttribute('aAO');
+  }
+  for (const a of [...Object.values(g.attributes), g.index]) if (a && !(live && a === g.attributes.position)) a.onUpload(drop);
+  return g;
+}
+/** Escala de la emisión dentro del atributo empaquetado. */
+export const EMIT = 4;
 
 // --- primitivas de detalle -------------------------------------------------
 const cache = {};

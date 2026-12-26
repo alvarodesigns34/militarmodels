@@ -194,7 +194,7 @@ export function makeApron(h, r, T) {
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: { uSky, uEv, uS, uDisc },
-      vertexShader: 'varying vec3 d; void main(){ vec4 w=modelMatrix*vec4(position,1.); d=w.xyz-cameraPosition; gl_Position=projectionMatrix*viewMatrix*w; }',
+      vertexShader: 'varying vec3 d; void main(){ vec4 w=modelMatrix*vec4(position,1.); d=w.xyz-cameraPosition; gl_Position=(projectionMatrix*viewMatrix*w).xyww; }',
       fragmentShader: `varying vec3 d; uniform vec3 uS; uniform float uDisc; ${SKY}
       float h3(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
       void main(){ vec3 n=normalize(d),c=horizon(n); float y=min(n.y/max(length(n.xz),1e-3),9.),H=hill(normalize(n.xz+1e-4)),up=smoothstep(H-.0004,H+.0012,y); float mu=dot(n,normalize(uS)); vec3 sc=mix(vec3(24.,8.2,2.2),vec3(34.,17.,6.5),smoothstep(-.02,.16,n.y)); c+=sc*uDisc*up*(smoothstep(.99994,.99998,mu)+.05*exp(-(1.-mu)*3000.))*(1.-smoothstep(.45,.75,uEv));
@@ -202,7 +202,7 @@ export function makeApron(h, r, T) {
         gl_FragColor=vec4(c,1.); }`,
     }),
   ));
-  dome.renderOrder = -10;
+  dome.renderOrder = 9; // en el plano lejano y al final: solo se calcula donde no hay nada delante
   dome.frustumCulled = false;
   G.add(dome);
 
@@ -293,6 +293,7 @@ export function makeApron(h, r, T) {
   });
   s.floor = new THREE.Mesh(new THREE.CircleGeometry(390, 96), fm);
   s.floor.rotation.x = -Math.PI / 2;
+  s.floor.renderOrder = 8;
   G.add(s.floor);
 
   s.resize = (w, hh, on) => {

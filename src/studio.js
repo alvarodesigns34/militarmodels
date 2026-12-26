@@ -44,11 +44,11 @@ export function makeStudio(h, r, T) {
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: { uDk },
-      vertexShader: 'varying vec3 d; void main(){ vec4 w=modelMatrix*vec4(position,1.); d=w.xyz-cameraPosition; gl_Position=projectionMatrix*viewMatrix*w; }',
+      vertexShader: 'varying vec3 d; void main(){ vec4 w=modelMatrix*vec4(position,1.); d=w.xyz-cameraPosition; gl_Position=(projectionMatrix*viewMatrix*w).xyww; }',
       fragmentShader: `varying vec3 d; ${BG}${GLOW} void main(){ gl_FragColor=vec4(bg(normalize(d))*glow(d),1.); }`,
     }),
   ));
-  dome.renderOrder = -10;
+  dome.renderOrder = 9;
   dome.frustumCulled = false;
   G.add(dome);
   const fm = new THREE.ShaderMaterial({
@@ -63,6 +63,7 @@ export function makeStudio(h, r, T) {
   });
   s.floor = new THREE.Mesh(new THREE.CircleGeometry(120, 72), fm);
   s.floor.rotation.x = -Math.PI / 2;
+  s.floor.renderOrder = 8;
   G.add(s.floor);
   s.setDims = jets => {
     let a = 1e9,

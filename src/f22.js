@@ -3,8 +3,22 @@ import { smooth, Soup, C, lerp, clamp, stations, loft, section, rbox, cyl, rod, 
 import { wing, fin, door, saw, bay, ejector, wheel, rbf, strut, seat, pilot, tub, sillSeal, domePatch, dome, lathed } from './common.js';
 
 export function newAircraft(o) {
+  const wells = {};
   return Object.assign(
-    { skin: new Soup(), detail: new Soup(), hot: new Soup(), parts: [], holes: [], bays: [], nozzles: [], decals: [], lights: [], tips: [] },
+    {
+      skin: new Soup(),
+      detail: new Soup(),
+      hot: new Soup(),
+      wells,
+      well: g => (wells[g] ||= new Soup()), // interior de la bodega que abren las compuertas del grupo g
+      parts: [],
+      holes: [],
+      bays: [],
+      nozzles: [],
+      decals: [],
+      lights: [],
+      tips: [],
+    },
     o,
   );
 }
@@ -585,16 +599,16 @@ export function buildF22() {
     d1 = v => saw(10.98, 0, 1.06, 3, 0.1)(v);
   door(ac, { name: 'main_o', v0: 0.4, v1: 1.05, x0: d0, x1: d1, hinge: 'v1', side: 2, teeth: 3, group: 'main', open: 88 });
   door(ac, { name: 'main_i', v0: 0.012, v1: 0.4, x0: d0, x1: d1, hinge: 'v1', side: 2, teeth: 2, group: 'main', open: 100, parent: 'main_o' });
-  bay(ac.detail, { ac, x0: 6.98, x1: 11.02, z0: 0.02, z1: 1.07, yt: 1.8, yb: 1.14, ribs: 9, mirror: true });
+  bay(ac.well('main'), { ac, shell: ac.detail, x0: 6.98, x1: 11.02, z0: 0.02, z1: 1.07, yt: 1.8, yb: 1.14, ribs: 9, mirror: true });
   const s0 = v => saw(7.12, 1.3, 1.78, 2, 0.09)(v),
     s1 = v => saw(10.36, 1.3, 1.78, 2, 0.09)(v);
   door(ac, { name: 'side_l', v0: 1.31, v1: 1.54, x0: s0, x1: s1, hinge: 'v0', side: 2, teeth: 1, group: 'side', open: 80, th: 0.025 });
   door(ac, { name: 'side_u', v0: 1.54, v1: 1.77, x0: s0, x1: s1, hinge: 'v1', side: 2, teeth: 1, group: 'side', open: 105, th: 0.025 });
-  bay(ac.detail, { ac, x0: 7.14, x1: 10.44, z0: 1.17, z1: 1.79, yt: 2.06, yb: z => 1.3, ribs: 7, seed: 3, mirror: true });
+  bay(ac.well('side'), { ac, shell: ac.detail, x0: 7.14, x1: 10.44, z0: 1.17, z1: 1.79, yt: 2.06, yb: z => 1.3, ribs: 7, seed: 3, mirror: true });
   for (const z of [0.2, 0.54, 0.88])
     for (const s of [-1, 1]) {
       const x = z === 0.54 ? 8.72 : 9.05;
-      ejector(ac.detail, x, 1.56, z * s, 1.6, 'lgrey', 0.18);
+      ejector(ac.well('main'), x, 1.56, z * s, 1.6, 'lgrey', 0.18);
       ac.bays.push({ bay: 'main', type: 'AIM120D', pos: [x, 1.41, z * s], drop: 1, side: s, roll: 0 });
     }
   for (const s of [1, -1]) {

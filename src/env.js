@@ -1,6 +1,6 @@
 // Hangar técnico: geometría, luz de área analítica, suelo reflectante e iluminación de entorno propia (PMREM).
 import * as THREE from 'three';
-import { Soup, rbox, cyl, rod, hose } from './geo.js';
+import { Soup, rbox, cyl, rod, hose, tiles, pack } from './geo.js';
 import { MAT } from './common.js';
 import { groundEquipment, startCart, building, chocks, RACK } from './gse.js';
 import { detailMaterial, weaponMaterial, weaponGeometry, weaponAO, neutral } from './jet.js';
@@ -91,6 +91,7 @@ export class Hangar {
       ix.splice(18, 6);
       ia.setIndex(ix);
     }
+    box.renderOrder = 7;
     G.add(box);
     // cerchas, luminarias, utillaje
     const S = new Soup(),
@@ -205,7 +206,7 @@ export class Hangar {
         n = ge.attributes.normal,
         a = ge.attributes.aAO;
       for (let i = 0; i < a.count; i++) a.array[i] = (0.42 + 0.58 * (n.getY(i) * 0.5 + 0.5)) * (0.45 + 0.55 * Math.min(1, p.getY(i) / 0.55));
-      return new THREE.Mesh(ge, this.dm);
+      return this.blocks(ge);
     };
     this.gse = new THREE.Group();
     this.near = gear(near); // junto a los aviones: solo en la comparativa, para no tapar la vista de perfil
@@ -230,7 +231,7 @@ export class Hangar {
     this.meter = true; // miras y cotas pintadas
     this.poles = new THREE.Group();
     G.add(this.poles);
-    const sm = (this.steel = new THREE.Mesh(S.build({ mat: t => MAT[t] || MAT.steel }), this.dm));
+    const sm = (this.steel = this.blocks(S.build({ mat: t => MAT[t] || MAT.steel })));
     G.add(sm);
     const pm = (this.lamps = new THREE.Mesh(
       P.build({}),
@@ -313,6 +314,7 @@ export class Hangar {
     });
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(HW * 2, HD * 2), fm);
     this.floor.rotation.x = -Math.PI / 2;
+    this.floor.renderOrder = 8; // los sombreadores caros, después de lo que los tapa
     G.add(this.floor);
     this.dims = new THREE.Group();
     G.add(this.dims);
@@ -328,6 +330,12 @@ export class Hangar {
     this.proxy.rotation.x = -Math.PI / 2;
     this.envs = {};
     this.setNight(false);
+  }
+  /** Utillaje estático troceado en bloques: solo se dibujan los que están en cuadro. */
+  blocks(g) {
+    const G = new THREE.Group();
+    for (const t of tiles(g, 22000)) G.add(new THREE.Mesh(pack(t, { rm: true }), this.dm));
+    return G;
   }
   /** Reparte la luz entre el mapa horneado, luminarias y ventanales. m: día/noche; lamps: 24 niveles opcionales. */
   relight(m, lamps = LAMPS[m]) {
@@ -464,7 +472,7 @@ export class Hangar {
       const S = new Soup();
       for (let k = 0; k < 8; k++) S.geom(cyl(0.022, 0.022, 0.25, 12), k % 2 ? 'white' : 'red', { pos: [0, 0.125 + k * 0.25, 0] });
       S.geom(cyl(0.16, 0.19, 0.03, 24), 'dark', { pos: [0, 0.015, 0] });
-      const m = new THREE.Mesh(S.build({ mat: t => MAT[t] || MAT.steel }), this.dm);
+      const m = new THREE.Mesh(pack(S.build({ mat: t => MAT[t] || MAT.steel }), { rm: true }), this.dm);
       m.visible = this.meter;
       m.userData.meter = true;
       m.position.set(x0 - 0.3, 0, oz + 1.5);
@@ -494,7 +502,7 @@ export class Hangar {
         K.geom(rbox(0.2, 0.13, 0.13, 0.025), 'dark', { pos: [bx, 0.95, oz] });
         K.geom(rbox(0.05, 0.1, 0.15, 0.012), 'yellow', { pos: [bx - 0.11, 0.93, oz], tint: 0.8 });
       }
-      /* energía exterior conectada al vientre */ this.poles.add(new THREE.Mesh(K.build({ mat: t => MAT[t] || MAT.steel }), this.dm));
+      /* energía exterior conectada al vientre */ this.poles.add(new THREE.Mesh(pack(K.build({ mat: t => MAT[t] || MAT.steel }), { rm: true }), this.dm));
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
@@ -554,6 +562,29 @@ export class Hangar {
     ]);
     this.blur(this.raw, this.st, 0.07 / this.fu.uStR.value, 1);
   }
+  /** Limita el reflejo a las filas que el suelo llega a consultar: por debajo del horizonte más el alcance del desenfoque y de los mipmaps. */
+  clip(V) {
+    const e = V.matrixWorld.elements,
+      p = V.projectionMatrixInverse.elements,
+      h = this.refl.height,
+      f = (x, y) => e[1] * (p[0] * x + p[12]) + e[5] * (p[5] * y + p[13]) - e[9]; // altura del rayo que pasa por (x, y)
+    let lo = 1,
+      hi = -1;
+    for (const x of [-1, 1]) {
+      const a = f(x, -1),
+        b = f(x, 1),
+        c = a === b ? 0 : (-2 * a) / (b - a) - 1;
+      if (a > 0 || b > 0) {
+        lo = Math.min(lo, a > 0 ? -1 : c);
+        hi = Math.max(hi, b > 0 ? 1 : c);
+      }
+    }
+    const m = 0.21 + 96 / h,
+      y0 = Math.floor(Math.max(0, lo * 0.5 + 0.5 - m) * h),
+      y1 = Math.ceil(Math.min(1, hi * 0.5 + 0.5 + m) * h);
+    this.refl.scissorTest = true;
+    this.refl.scissor.set(0, y0, this.refl.width, Math.max(1, y1 - y0));
+  }
   prerender(scene, cam, dirty = true) {
     const r = this.r,
       F = this.floor;
@@ -584,6 +615,7 @@ export class Hangar {
       this.tm.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(V.projectionMatrix).multiply(V.matrixWorldInverse);
       const dv = this.dims.visible;
       this.dims.visible = false;
+      this.clip(V);
       r.setRenderTarget(this.refl);
       r.clear();
       r.render(scene, V);

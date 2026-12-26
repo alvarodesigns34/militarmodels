@@ -21,6 +21,7 @@ import { Governor } from './governor.js';
 import { Film, FILMS } from './film.js';
 import { score } from './score.js';
 import { UI } from './ui.js';
+import { recall, remember } from './cache.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   TEST = location.hash.includes('test'),
@@ -75,6 +76,7 @@ class App {
     if (mem && mem < 4) S.q = 'eq';
     const q = QUALITY[S.q];
     const sc = (this.scene = new THREE.Scene());
+    sc.matrixWorldAutoUpdate = false; // las matrices se recalculan una vez por fotograma, y solo si algo se ha movido (advance)
     this.cam = new THREE.PerspectiveCamera(34, 1, 0.12, 900);
     sc.add(this.cam);
     ui.progress(0.06, 'Hangar, estudio y pista');
@@ -94,7 +96,13 @@ class App {
       j.gearTo = j.gearT = 1;
       j.doorT.gear = 1;
       j.cur.thr = j.ctl.thr = 0;
-      bakeAO(r, j, FAST ? 8 : 56);
+      const dirs = FAST ? 8 : 56,
+        ver = `${import.meta.url} ${dirs}`;
+      if (!j.setAO(await recall('ao-' + id, ver))) {
+        bakeAO(r, j, dirs);
+        remember('ao-' + id, ver, j.getAO());
+      }
+      j.seal();
       sc.add(j.root);
       this.jets.push(j);
       await tick();
@@ -220,6 +228,7 @@ class App {
     this.rim.color.setRGB(...L.rimCol);
     this.rim.intensity = L.rim;
     this.rim.position.set(...L.rimDir);
+    this.rim.updateMatrixWorld();
     for (const j of this.jets) {
       j.U.uGl.value = L.gl;
       j.glass.roughness = j.glassB.roughness = L.rough;
@@ -256,6 +265,8 @@ class App {
       .normalize()
       .multiplyScalar(60)
       .add(L.target.position);
+    L.updateMatrixWorld();
+    L.target.updateMatrixWorld();
     const c = L.shadow.camera;
     if (c.right !== R) {
       c.left = -R;
@@ -270,7 +281,12 @@ class App {
     if (L.shadow.mapSize.x !== z) {
       L.shadow.mapSize.set(z, z);
       L.shadow.map?.dispose();
-      L.shadow.map = null;
+      // Three.js reserva junto a la profundidad un color RGBA que nadie lee: aquí ocupa la cuarta parte
+      const d = new THREE.DepthTexture(z, z, THREE.UnsignedIntType),
+        m = (L.shadow.map = new THREE.WebGLRenderTarget(z, z, { format: THREE.RedFormat, depthTexture: d }));
+      m.texture.name = d.name = '.shadowMap';
+      d.compareFunction = THREE.LessEqualCompare;
+      d.minFilter = d.magFilter = THREE.LinearFilter;
     }
     L.shadow.bias = -0.0004;
     L.shadow.normalBias = one ? 0.014 : 0.03;
@@ -453,7 +469,7 @@ class App {
       } else if (glass) this.post.compose(this.time, 0);
       return;
     }
-    this.advance(this.busy > 0 ? dt : 0);
+    this.advance(this.busy > 0 ? dt : 0, this.busy > 0 || !!this.tw);
     const jit = n > 0 ? { x: halton(n, 2) - 0.5, y: halton(n, 5) - 0.5, a: halton(n, 2) * 2 * Math.PI, r: Math.sqrt(halton(n, 3)), j: halton(n, 7) } : null;
     if (jit) this.light(Math.cos(jit.a) * jit.r, Math.sin(jit.a) * jit.r);
     else if (this.busy > 0 || this.jit) this.light();
@@ -541,12 +557,18 @@ class App {
     return k;
   }
   /** Avanza la cinemática de los aviones visibles y sincroniza lo que depende de ella. */
-  advance(dt) {
-    const env = { flight: false, t: this.time };
+  advance(dt, moving = true) {
+    const env = { flight: false, t: this.time },
+      pov = this.pov && this.cam.position.distanceTo(this.oc.target) < 0.4;
     for (const j of this.vis) {
       j.innerMat.uniforms.uSun.value.copy(this.sun.position).sub(this.sun.target.position).normalize();
+      j.hotMat.uniforms.uTime.value = this.time;
+    }
+    if (!moving && pov === this.pov0) return;
+    this.pov0 = pov;
+    for (const j of this.vis) {
       j.innerMat.uniforms.uF.value = 0;
-      j.pov = this.pov && j === this.lead && this.cam.position.distanceTo(this.oc.target) < 0.4;
+      j.pov = pov && j === this.lead;
       j.update(dt, env);
     }
     this.scene.updateMatrixWorld();

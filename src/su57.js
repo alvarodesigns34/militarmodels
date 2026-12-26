@@ -719,14 +719,14 @@ export function buildSu57() {
       group: g,
       open: 94,
     });
-    bay(ac.detail, { ac, x0: a + 0.03, x1: b, z0: 0.02, z1: w + 0.01, yt: a > 12 ? 2.0 : 2.2, yb: 1.57, ribs: 10, seed: sd, mirror: true });
+    bay(ac.well(g), { ac, shell: ac.detail, x0: a + 0.03, x1: b, z0: 0.02, z1: w + 0.01, yt: a > 12 ? 2.0 : 2.2, yb: 1.57, ribs: 10, seed: sd, mirror: true });
   };
   mkBay('bf', 7.52, 12.2, 0.53, 'main', 4);
   mkBay('br', 12.72, 17.3, 0.56, 'main2', 6);
   for (const s of [1, -1]) {
-    ejector(ac.detail, 9.9, 1.98, 0.27 * s, 1.7, 'lgrey', 0.12);
+    ejector(ac.well('main'), 9.9, 1.98, 0.27 * s, 1.7, 'lgrey', 0.12);
     ac.bays.push({ bay: 'main', type: 'R77M', pos: [9.85, 1.81, 0.27 * s], drop: 1, side: s });
-    ejector(ac.detail, 15, 2.06, 0.285 * s, 1.8, 'lgrey', 0.06);
+    ejector(ac.well('main2'), 15, 2.06, 0.285 * s, 1.8, 'lgrey', 0.06);
     ac.bays.push({ bay: 'main2', type: 'KH59', pos: [15.0, 1.83, 0.285 * s], drop: 1, side: s, roll: 0 });
   }
   const lim = -0;
@@ -743,7 +743,7 @@ export function buildSu57() {
     open: 88,
     th: 0.02,
   });
-  bay(ac.detail, { ac, x0: 9.37, x1: 12.47, z0: 2.53, z1: 2.88, yt: 2.06, yb: 1.8, ribs: 6, seed: 9, mirror: true, cables: false });
+  bay(ac.well('side'), { ac, shell: ac.detail, x0: 9.37, x1: 12.47, z0: 2.53, z1: 2.88, yt: 2.06, yb: 1.8, ribs: 6, seed: 9, mirror: true, cables: false });
   for (const s of [1, -1]) {
     const S = new Soup();
     S.geom(rbox(1.6, 0.05, 0.05, 0.01), 'lgrey', { pos: [10.9, 1.99, 2.71 * s] });

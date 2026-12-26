@@ -66,7 +66,8 @@ export class Post {
   }
   resize(w, h, samples, levels, cw = w, ch = h) {
     this.dispose();
-    this.main = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples });
+    // la profundidad multimuestreada no se lee después: no se resuelve
+    this.main = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples, resolveDepthBuffer: false });
     this.acc = RT(w, h);
     this.mips = [];
     let a = w,

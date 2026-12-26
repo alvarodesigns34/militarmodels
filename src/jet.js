@@ -1,6 +1,6 @@
 // Ensamblado de cada caza: mallas, materiales PBR, cinemática de superficies, puertas, tren, toberas y cañón.
 import * as THREE from 'three';
-import { Soup, lerp, clamp, smooth, rbox, cyl, rod, plate } from './geo.js';
+import { Soup, lerp, clamp, smooth, rbox, cyl, rod, plate, tiles, pack, EMIT } from './geo.js';
 import { MAT, rims } from './common.js';
 import { WPN, buildWeapon, weaponPaint } from './weapons.js';
 import { panelTexture, panelGeometry, bezels } from './cockpit.js';
@@ -8,7 +8,7 @@ import { Atlas, PAINT, LHW, decalTexture, screenTexture, hudTexture } from './sk
 
 const V3 = (...a) => new THREE.Vector3(...a);
 const matOf = t => MAT[t] || MAT.grey;
-const HEAD_V = `attribute float aAO; varying float vAO; varying vec3 vObj,vNo;\n`;
+const HEAD_V = `varying float vAO; varying vec3 vObj,vNo;\n`;
 const HEAD_F = `varying float vAO; varying vec3 vObj,vNo; uniform sampler2D uDet,uPh; vec3 pA=vec3(.5),pB=vec3(.5); vec4 dA=vec4(.5),dB=vec4(.5); float dS=.5; uniform vec4 uBurn[2]; uniform vec3 uBurnCol; uniform vec4 uGun; uniform float uMpt,uAOk,uGunY,uLamp,uNav,uHole,uGunOn; uniform vec4 uBox[8]; float aoT=1.;\n`;
 
 // microdetalle triplanar por eje dominante (dos escalas + escurridos según la corriente), con gradientes explícitos para no romper mips en los cambios de eje
@@ -23,13 +23,14 @@ const SEAM = `{ vec4 nT=texture2D(normalMap,vNormalMapUv); vec3 mapN=vec3(nT.xy*
 
 /** Inyecta AO por vértice, luz de poscombustión analítica, hueco de cañón y canales de detalle. */
 export function patch(m, U, o = {}) {
+  m.userData.rm = !!o.rm;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\n' + HEAD_V + (o.rm ? 'attribute vec3 aRM; varying vec3 vRM;' : '') + (o.wpn ? 'varying vec2 vWu;' : ''))
+      .replace('#include <common>', '#include <common>\n' + HEAD_V + (o.rm ? 'attribute vec4 aRM; varying vec3 vRM;' : 'attribute float aAO;') + (o.wpn ? 'varying vec2 vWu;' : ''))
       .replace(
         '#include <begin_vertex>',
-        `#include <begin_vertex>\n vAO=${o.orm ? 'max(aAO,.26)' : 'aAO'}; vObj=position; vNo=normal; ${o.rm ? 'vRM=aRM;' : ''}${o.wpn ? 'vWu=uv;' : ''}`,
+        `#include <begin_vertex>\n vAO=${o.rm ? 'aRM.w' : o.orm ? 'max(aAO,.26)' : 'aAO'}; vObj=position; vNo=normal; ${o.rm ? `vRM=aRM.xyz*vec3(1.,1.,${EMIT}.);` : ''}${o.wpn ? 'vWu=uv;' : ''}`,
       );
     let f = s.fragmentShader.replace(
       '#include <common>',
@@ -98,7 +99,7 @@ export function patch(m, U, o = {}) {
 let detailShared = null,
   wpnU = null;
 const wpnGeo = {};
-export const weaponGeometry = t => (wpnGeo[t] ||= buildWeapon(t, matOf));
+export const weaponGeometry = t => (wpnGeo[t] ||= pack(buildWeapon(t, matOf), { rm: true }));
 const DET = { value: null },
   PH = { value: null };
 export const setDetail = (t, p) => {
@@ -199,7 +200,12 @@ export class Jet {
     // --- piel y detalle estáticos
     this.mesh(ac.skin.build({ uvf: at.uv, crease: 32, soft: ac.id === 'f35' ? [2.4, 46] : null }), this.skin, this.geo, true);
     this.gun(gd);
-    this.mesh(ac.detail.build({ mat: matOf, crease: 40 }), this.det, this.geo);
+    for (const g of tiles(ac.detail.build({ mat: matOf, crease: 40 }), 24000)) this.mesh(g, this.det, this.geo);
+    // interior de las bodegas: con las compuertas cerradas no se ve desde ningún sitio y no se dibuja
+    this.wells = Object.entries(ac.wells).map(([k, s]) => {
+      s.vtint = ac.detail.vtint;
+      return [k, tiles(s.build({ mat: matOf, crease: 40 }), 24000).map(g => this.mesh(g, this.det, this.geo))];
+    });
     // --- partes móviles
     for (const p of ac.parts) {
       const g = p.kind === 'detail' ? p.soup.build({ mat: matOf, crease: 40 }) : p.soup.build({ uvf: at.uv, crease: p.kind === 'skinDoor' ? 13 : 32 });
@@ -262,7 +268,7 @@ export class Jet {
     this.railT = 0;
     this.railTo = 0;
     this.ammo = ac.gun.ammo;
-    ac.skin = ac.detail = ac.hot = ac.pilot = ac.pilotHead = null;
+    ac.wells = ac.skin = ac.detail = ac.hot = ac.pilot = ac.pilotHead = null;
     for (const p of ac.parts) p.soup = null;
   }
   mesh(g, m, parent, cast = false) {
@@ -529,6 +535,7 @@ export class Jet {
             );
           E.sl = this.mesh(D.build({ mat: matOf }), this.det, E.V);
           E.slP = E.sl.geometry.attributes.position.array.slice();
+          E.sl.geometry.userData.live = true;
         } // manguito entre coronas: nada de luz por las rendijas
         E.exit.position.set(n.petals.L, 0, 0);
         E.V.add(E.exit);
@@ -916,6 +923,36 @@ export class Jet {
       this.geo.add(G);
     }
   }
+  /** Oclusión por vértice de todas las mallas, seguida. */
+  getAO() {
+    const L = this.aoList.map(o => o.geometry.attributes.aAO).filter(Boolean),
+      A = new Float32Array(L.reduce((s, a) => s + a.count, 0));
+    let k = 0;
+    for (const a of L) {
+      A.set(a.array, k);
+      k += a.count;
+    }
+    return A;
+  }
+  /** Aplica una oclusión guardada; false si no corresponde a estas mallas. */
+  setAO(A) {
+    const L = this.aoList.map(o => o.geometry.attributes.aAO).filter(Boolean);
+    if (!(A instanceof Float32Array) || A.length !== L.reduce((s, a) => s + a.count, 0)) return false;
+    let k = 0;
+    for (const a of L) {
+      a.array.set(A.subarray(k, k + a.count));
+      k += a.count;
+    }
+    return true;
+  }
+  /** Con la oclusión ya calculada, compacta todas las geometrías y libera su copia en memoria de JavaScript. */
+  seal() {
+    this.root.traverse(o => {
+      if (!o.geometry || o.geometry.userData.packed) return;
+      o.geometry.dispose(); // la versión subida para calcular la oclusión
+      pack(o.geometry, { rm: !!o.material.userData.rm, live: !!o.geometry.userData.live });
+    });
+  }
   /** Cinemática por fotograma. env: {flight, dt} */
   update(dt, env) {
     const c = this.cur,
@@ -968,9 +1005,11 @@ export class Jet {
         q.G.quaternion.setFromAxisAngle(q.ax, q.sign * t * q.open * D * (q.side < 0 ? 1 : 1));
       }
       if (q.slide) {
+        q.m.visible = this.doorT.side > 0;
         q.G.position.set(q.rest.x + q.slide[0] * this.railT, q.rest.y + q.slide[1] * this.railT, q.rest.z + q.slide[2] * this.railT);
       }
     }
+    for (const [k, l] of this.wells) for (const m of l) m.visible = this.doorT[k] > 0;
     this.railT += clamp(this.railTo - this.railT, -dt * 2.4, dt * 2.4);
     this.driveActuators();
     this.doorTo.gear = this.gearTo > 0 || this.gearT > 0.02 ? 1 : 0;
