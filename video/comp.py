@@ -65,7 +65,7 @@ else:
         tx(b(5.5), b(7), 'LATE', 0.20, 0.72, skew=0.16, col=ORG, glow=0.55),
         tx(7.35, b(20), 'WARLORD', 0.18, 0.90, 'big', behind=1, col=BON, glow=0.5, skew=0.12, kind='slam', drift=0.05),
         tx(12.19, b(32), 'Mordor', 0.19, 0.90, 'goth', behind=1, col=np.float32([0.02, 0.0, 0.0]), glow=0.0, kind='slam', drift=0.1),
-        tx(13.99, 14.95, 'SCOREBOARD', 0.13, 0.94, behind=1, col=BON, skew=0.12, kind='slam', glow=0.6),
+        tx(13.99, 14.95, 'SCOREBOARD', 0.13, 0.86, behind=1, col=BON, skew=0.12, kind='slam', glow=0.6),
         tx(b(45), b(46), 'FOUR', 0.5, 0.92, behind=0, col=BON, skew=0.12),
         tx(b(46), b(47), 'RAWS', 0.5, 0.92, behind=0, col=ORG, skew=0.12, glow=0.5),
         tx(b(48), b(50), 'PULL', 0.15, 0.64, behind=1, col=BON, skew=0.12),
