@@ -18,6 +18,8 @@ import { halton } from './pass.js';
 import { IDS, NAMES, SLOT, QUALITY, LOOK, BOUNDS, DEFAULTS, restore, persist } from './config.js';
 import { preset, Tween } from './cameras.js';
 import { Governor } from './governor.js';
+import { Film } from './film.js';
+import { score } from './score.js';
 import { UI } from './ui.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
@@ -163,6 +165,7 @@ class App {
     this.n = 0;
   }
   save() {
+    if (this.film) return;
     if (!TEST) persist(store, S);
     this.ui.sync();
   }
@@ -460,6 +463,49 @@ class App {
     });
     this.post.accumulate(n);
     this.post.finish(this.time, n, lay ? 2 : live ? 1 : 0);
+  }
+  /** Dibuja y revela un fotograma sin refinado (reproducción de los cortos). */
+  present() {
+    const live = this.eng.live;
+    if (live) this.eng.sides(this.cam);
+    this.draw(null, { flames: true, dirty: true });
+    if (live) this.eng.haze(this.cam, this.post.cp.u, this.asp);
+    this.post.accumulate(0);
+    this.post.finish(this.time, 0, live ? 1 : 0);
+  }
+  /** Fundido a negro (0-1). */
+  set fade(v) {
+    this.post.cp.u.uFd.value = v;
+  }
+  /** Cartela final del corto con opacidad v. */
+  card(v) {
+    this.post.cp.u.uTa.value = v;
+  }
+  /** Reproduce un corto, o vuelve al visor con null. */
+  cine(id) {
+    const was = this.film;
+    if (was) {
+      this.film = null;
+      was.stop?.();
+      was.end();
+      Object.assign(S, was.keep);
+      this.eng.set('off');
+      this.eng.force(0, 0);
+      for (const s of Object.values(this.sets)) if (s.filmEnv) s.filmEnv = null;
+      this.setScene(S.scene, S.night, true);
+      this.setMode(S.mode, true);
+      this.view(S.cam, true);
+      this.systems();
+    }
+    document.body.classList.toggle('film', !!id);
+    if (!id) return this.ui.sync();
+    const f = (this.film = new Film(this, id));
+    f.keep = { ...S, eng: 'off' };
+    this.post.title(f.F.title, f.F.sub, this.cv.width, this.cv.height);
+    if (S.snd) {
+      this.snd.start();
+      if (this.snd.c) f.stop = score(id, this.snd.c, this.snd.bus, this.snd.c.currentTime + 0.1);
+    }
   }
   /** Mecánica en marcha (0-1), para el sonido de los accionadores. */
   motion() {

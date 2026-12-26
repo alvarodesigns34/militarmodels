@@ -666,6 +666,15 @@ function paintF22(A) {
       false,
       0.75,
     );
+    // retoques del recubrimiento: registros repintados en tonos ligeramente distintos, más abundantes en el morro y el vientre
+    for (let k = 0; k < (up ? 22 : 34); k++) {
+      const nose = R() < 0.55,
+        x = nose ? lerp(1.6, 7.6, R()) : lerp(7.6, 16, R()),
+        z = R() * (nose ? 0.12 * x : 2.3),
+        w = lerp(0.12, 0.62, R() * R()),
+        d = lerp(0.08, 0.34, R());
+      A.rect(x, z, x + w, z + d, R() < 0.5 ? lt : dk, { a: lerp(0.14, 0.38, R()), rough: lerp(0.36, 0.52, R()), metal: 0.5 });
+    }
     // superficies móviles y largueros
     A.line([
       [9.28, 2.42],

@@ -353,13 +353,14 @@ export class Hangar {
       v = G.visible,
       hide = [this.floor, this.dims, this.poles];
     G.visible = true;
+    const was = hide.map(o => o.visible);
     hide.forEach(o => (o.visible = false));
     es.add(G, this.proxy, new THREE.AmbientLight(0xffffff, this.lu.uWin.value > 0.5 ? 1.1 : 0.35));
     const g = new THREE.PMREMGenerator(this.r),
       t = g.fromScene(es, 0.012, 0.1, 200, { position: new THREE.Vector3(0, 2.4, 0) });
     g.dispose();
     es.remove(G, this.proxy);
-    hide.forEach(o => (o.visible = true));
+    hide.forEach((o, i) => (o.visible = was[i]));
     G.visible = v;
     if (P) P.add(G);
     return t.texture;
@@ -368,6 +369,12 @@ export class Hangar {
     const m = n ? 'night' : 'day';
     this.relight(m);
     this.env = this.envs[m] ||= this.capture();
+  }
+  /** Muestra u oculta miras, cotas y rótulos del suelo. */
+  setMeter(v) {
+    this.dims.visible = this.meter = v;
+    this.fu.uGrid.value = v ? 1 : 0;
+    for (const o of this.poles.children) if (o.userData.meter) o.visible = v;
   }
   /** Cotas reales pintadas en el suelo para cada avión visible. */
   setDims(jets) {
@@ -459,6 +466,7 @@ export class Hangar {
       S.geom(cyl(0.16, 0.19, 0.03, 24), 'dark', { pos: [0, 0.015, 0] });
       const m = new THREE.Mesh(S.build({ mat: t => MAT[t] || MAT.steel }), this.dm);
       m.visible = this.meter;
+      m.userData.meter = true;
       m.position.set(x0 - 0.3, 0, oz + 1.5);
       this.poles.add(m);
       const W = { f22: [11.67, 1.62, 0.485, 0.34], f35: [10.05, 1.96, 0.45, 0.3], su57: [12.63, 2.63, 0.5, 0.33] }[j.id],

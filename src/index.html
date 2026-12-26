@@ -64,6 +64,8 @@
       #rail [data-e][aria-pressed=true]{color:var(--fire)}
       #camw{bottom:calc(var(--pad) + var(--sb));left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);overflow-x:auto;scrollbar-width:none}#camw::-webkit-scrollbar{display:none}#cams{width:max-content;position:relative}#cams button{padding:0 15px}
       #pow{bottom:calc(var(--pad) + 62px + var(--sb));left:50%;transform:translate(-50%,0)}.on #pow.off{opacity:0;visibility:hidden;pointer-events:none}#pow .th{background:rgba(255,150,70,.30)}#mute .w{transition:opacity .2s}#mute[aria-pressed=false] .w{opacity:0}#mute[aria-pressed=true] .x{opacity:0}
+      #cine{display:grid;gap:6px;margin:0 -6px}#cine button{display:flex;align-items:center;gap:10px;text-align:left;background:rgba(255,255,255,.07);padding:0 14px}#cine svg{width:18px;height:18px;fill:currentColor;stroke:none}#cine small{margin-left:auto;color:var(--dim);font-size:13px}
+      .film .ui,.film #hide{opacity:0!important;visibility:hidden;pointer-events:none}.film{cursor:none}
       [hidden]{display:none!important}
       #load{position:fixed;inset:0;background:#0c0e13;display:grid;place-content:center;gap:16px;z-index:9;transition:opacity .7s;padding:24px}#load.off{opacity:0;pointer-events:none}#load h1{font-size:clamp(28px,4vw,42px);line-height:1.06;margin:0;font-weight:600;letter-spacing:-.025em;max-width:13em;text-wrap:balance}#bar{height:4px;border-radius:2px;background:var(--line);width:min(420px,80vw);overflow:hidden}#bar i{display:block;height:100%;border-radius:2px;background:#fff;transform-origin:0 0;transform:scaleX(0);transition:transform .3s}#ltxt{margin:0;color:var(--dim)}.err{max-width:30em;font-size:17px}
       @media (max-width:1000px){.on #info.open~#top{opacity:0;visibility:hidden;pointer-events:none}#top{left:calc(var(--pad) + 62px + var(--sl));transform:none}#env{top:calc(var(--pad) + 62px + var(--st));right:calc(var(--pad) + var(--sr))}}
@@ -86,6 +88,8 @@
       <div id="specs">
         <h2 id="specname"></h2>
         <div id="spect"></div>
+        <h3>Cortos</h3>
+        <div id="cine" role="group" aria-label="Cortos"></div>
         <h3>Calidad</h3>
         <div id="q" class="seg" role="group" aria-label="Calidad">
           <i class="th"></i><button data-q="ultra">Ultra</button><button data-q="eq">Equilibrado</button>

@@ -66,6 +66,7 @@ export const settle = (page, js, n = 12, secs = 5) =>
       r.render = () => {};
       for (let i = 0; i < secs * 20; i++) a.step(0.05);
       r.render = draw;
+      a.hangar.stat = false; // el contacto fijo se calculó sin dibujar
       a.wake(0.02);
       sync();
       let t = performance.now();

@@ -20,7 +20,7 @@ export class Post {
       { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true },
     );
     this.cp = new Pass(
-      `varying vec2 vUv; uniform sampler2D t,b,fl; uniform vec2 res; uniform float ex,bl,tm,vig,flash,sat,con,uL,uCs,uTime; uniform vec4 uHz[5]; uniform vec3 uHa[5]; uniform vec4 uGr[9]; uniform vec2 uGa[9];
+      `varying vec2 vUv; uniform sampler2D t,b,fl; uniform vec2 res; uniform sampler2D uTi; uniform float uFd,uTa; uniform float ex,bl,tm,vig,flash,sat,con,uL,uCs,uTime; uniform vec4 uHz[5]; uniform vec3 uHa[5]; uniform vec4 uGr[9]; uniform vec2 uGa[9];
       float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float vn(vec2 x){ vec2 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
       vec3 aces(vec3 c){ c*=ex/.6; c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c; vec3 a=c*(c+.0245786)-.000090537,d=c*(.983729*c+.4329510)+.238081; c=a/d; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.); }
@@ -37,7 +37,7 @@ export class Post {
           c=grade(c/bw+texture2D(b,uv).rgb*bl,vUv); float lu=dot(c,vec3(.3,.6,.1)); c=mix(vec3(lu),c,1.25); c=mix(c,vec3(.085,.09,.10),.50+.24*smoothstep(.30,.85,lu)); c+=.035;
           float g=dot(n,normalize(vec2(-.55,-.83))); float rim=smoothstep(1.5,.2,abs(in_-.7)); c+=rim*(.10+.62*pow(abs(g),3.)*(g>0.?1.:.62)); c+=pow(h,5.)*(.05+.13*max(g,0.)); c+=.030*smoothstep(R.w,-R.w,p.y);
           float cov=al*smoothstep(.6,-.4,d); vec3 bk=grade(src(uv)+texture2D(b,uv).rgb*bl,vUv)*(1.-shd); o=mix(bk,c,cov); gl=true; break; }
-        if(!gl) o=grade(src(uv)+texture2D(b,uv).rgb*bl,vUv)*(1.-shd); o+=(h21(gl_FragCoord.xy*.7317+fract(tm)*61.)-.5)*.013; gl_FragColor=vec4(o,1.); }`,
+        if(!gl) o=grade(src(uv)+texture2D(b,uv).rgb*bl,vUv)*(1.-shd); { if(uTa>.002){ vec4 k=texture2D(uTi,vUv); o=mix(o*(1.-.42*uTa),k.rgb,k.a*uTa); } o*=1.-uFd; } o+=(h21(gl_FragCoord.xy*.7317+fract(tm)*61.)-.5)*.013; gl_FragColor=vec4(o,1.); }`,
       {
         t: { value: null },
         b: { value: null },
@@ -50,6 +50,9 @@ export class Post {
         uGr: { value: Array.from({ length: 9 }, () => new THREE.Vector4()) },
         uGa: { value: Array.from({ length: 9 }, () => new THREE.Vector2()) },
         res: { value: new THREE.Vector2() },
+        uTi: { value: null },
+        uFd: { value: 0 },
+        uTa: { value: 0 },
         ex: { value: 1 },
         bl: { value: 0.5 },
         tm: { value: 0 },
@@ -115,6 +118,27 @@ export class Post {
     r.autoClear = ac;
     r.setClearColor(c0, a0);
     r.setRenderTarget(null);
+  }
+  /** Cartela: título y subtítulo centrados, a la resolución del lienzo. */
+  title(a, b, w, h) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d'),
+      s = Math.min(w / 2.1, h);
+    g.fillStyle = '#fff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const F = '-apple-system, "SF Pro Display", "Helvetica Neue", Inter, Arial, sans-serif';
+    g.font = `600 ${s * 0.115}px ${F}`;
+    if ('letterSpacing' in g) g.letterSpacing = `${-s * 0.002}px`;
+    g.fillText(a, w / 2, h * 0.47);
+    g.globalAlpha = 0.78;
+    g.font = `500 ${s * 0.034}px ${F}`;
+    if ('letterSpacing' in g) g.letterSpacing = `${s * 0.002}px`;
+    g.fillText(b, w / 2, h * 0.47 + s * 0.105);
+    this.cp.u.uTi.value?.dispose();
+    this.cp.u.uTi.value = new THREE.CanvasTexture(c);
   }
   /** Suma el búfer actual a la media de n muestras. Con n = 0 se muestra directamente. */
   accumulate(n) {

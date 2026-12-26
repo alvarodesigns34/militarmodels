@@ -83,6 +83,14 @@ export class Engines {
   set(l) {
     this.level = LEVELS[l] ? l : 'off';
   }
+  /** Coloca de golpe el giro y el mando de todos los motores (comienzo de un plano). */
+  force(n, thr) {
+    for (const e of this.jets) {
+      e.n = n;
+      e.thr = e.j.cur.thr = e.j.ctl.thr = thr;
+      e.ab = smooth(0.66, 1, thr);
+    }
+  }
   get on() {
     return this.level !== 'off';
   }

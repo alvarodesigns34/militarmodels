@@ -132,6 +132,9 @@ export class Sound {
     out.connect(cp);
     chain(out, this.wet, cv, cp);
     cp.connect(dest);
+    // entrada de la música de los cortos: directa, más un envío a la misma sala
+    this.bus = g(1);
+    this.bus.connect(dest);
     // motores
     this.ro = g(0);
     chain(src(1), (this.roF = f('lowpass', 0.4, 200)), this.ro, out);
