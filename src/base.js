@@ -119,18 +119,27 @@ export function airbase() {
         return [y0 + Math.sin(t) * (H - o), -Math.cos(t) * (R - o)];
       };
     const sag = (x, i) => 0.1 * Math.cos((((x / L + 0.5) * (F - 1)) % 1) * 6.2832) * Math.sin((Math.PI * i) / N); // la lona cede entre arcos
-    const rows = o => Array.from({ length: 16 }, (_, k) => Array.from({ length: N + 1 }, (_, i) => {
-      const x = -L / 2 + (L * k) / 15,
-        [y, z] = arc(i, o);
-      return [x, y + sag(x, i), z];
-    }));
+    const rows = o =>
+      Array.from({ length: 16 }, (_, k) =>
+        Array.from({ length: N + 1 }, (_, i) => {
+          const x = -L / 2 + (L * k) / 15,
+            [y, z] = arc(i, o);
+          return [x, y + sag(x, i), z];
+        }),
+      );
     const mid = [0, y0, 0];
     S.grid(rows(0), { center: mid, tag: 'canvas' });
     S.grid(rows(0.05), { center: mid, tag: 'canvas', inv: true, tint: 0.92 });
     for (const s of [-1, 1]) {
       // dobladillo del borde y faldón
-      S.grid([0, 1].map(k => Array.from({ length: N + 1 }, (_, i) => [(s * L) / 2 + s * 0.05, ...arc(i, k ? 0.5 : -0.12)])), { center: [0, y0, 0], tag: 'hem' });
-      S.grid([0, 1].map(k => Array.from({ length: N + 1 }, (_, i) => [(s * L) / 2 + s * 0.05 - s * k * 0.5, ...arc(i, -0.12)])), { center: mid, tag: 'hem', tint: 1.05 });
+      S.grid(
+        [0, 1].map(k => Array.from({ length: N + 1 }, (_, i) => [(s * L) / 2 + s * 0.05, ...arc(i, k ? 0.5 : -0.12)])),
+        { center: [0, y0, 0], tag: 'hem' },
+      );
+      S.grid(
+        [0, 1].map(k => Array.from({ length: N + 1 }, (_, i) => [(s * L) / 2 + s * 0.05 - s * k * 0.5, ...arc(i, -0.12)])),
+        { center: mid, tag: 'hem', tint: 1.05 },
+      );
       S.quad([-L / 2, y0, s * R], [L / 2, y0, s * R], [L / 2, y0 - 1.1, s * R], [-L / 2, y0 - 1.1, s * R], 'canvas', 0.9);
       S.quad([-L / 2, y0 - 1.1, s * (R - 0.04)], [L / 2, y0 - 1.1, s * (R - 0.04)], [L / 2, y0, s * (R - 0.04)], [-L / 2, y0, s * (R - 0.04)], 'canvas', 0.8);
     }
@@ -180,67 +189,112 @@ export function airbase() {
   };
 
   // ---- caza genérico aparcado, visto siempre a más de cien metros
-  const fighter = (tails = 2, cover = false) => S => {
-    const sec = (x, y, w, h) => Array.from({ length: 13 }, (_, i) => {
-      const t = (i / 12) * Math.PI * 2;
-      return [x, y + Math.sin(t) * h, Math.cos(t) * w * (1 - 0.25 * Math.max(0, Math.sin(t)))];
-    });
-    const st = [
-      [-9.4, 2.0, 0.03, 0.03],
-      [-8.2, 2.05, 0.38, 0.36],
-      [-6.4, 2.15, 0.62, 0.62],
-      [-4, 2.2, 0.85, 0.75],
-      [-1.5, 2.15, 1.7, 0.8],
-      [3, 2.15, 1.8, 0.78],
-      [7, 2.2, 1.55, 0.62],
-      [8.6, 2.2, 1.3, 0.5],
-    ];
-    S.grid(st.map(s => sec(...s)), { center: i => [(st[i][0] + st[i + 1][0]) / 2, 2.15, 0], tag: 'jetg' });
-    S.fan(sec(...st[7]), 'dark', [1, 0, 0]);
-    S.geom(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), cover ? 'red' : 'glass', { pos: [-4.7, 2.62, 0], scl: [2.0, 0.78, 0.5], tint: cover ? 0.6 : null });
-    const slab = (P, th) => {
-      const n = P.map(p => [p[0], p[1] - th, p[2]]);
-      S.fan(P, 'jetg', [0, 1, 0]);
-      S.fan(n, 'jetg', [0, -1, 0], 0.8);
-      for (let i = 0; i < P.length; i++) S.quad(n[i], n[(i + 1) % P.length], P[(i + 1) % P.length], P[i], 'jetg');
-    };
-    for (const s of [1, -1]) {
-      const m = P => (s > 0 ? P : P.map(([x, y, z]) => [x, y, -z]).reverse());
-      slab(m([[-3.4, 2.45, 1.2], [5.0, 2.4, 1.2], [4.9, 2.3, 6.2], [2.9, 2.3, 6.2]].reverse()), 0.14);
-      slab(m([[6.0, 2.2, 1.3], [9.6, 2.2, 1.3], [10.2, 2.15, 4.1], [8.9, 2.15, 4.1]].reverse()), 0.1);
-      if (tails > 1 || s > 0) {
-        const z = tails > 1 ? s * 1.35 : 0,
-          o = tails > 1 ? s * 0.45 : 0,
-          P = [[4.4, 2.7, z], [8.6, 2.6, z], [9.4, 5.6, z + o], [7.6, 5.6, z + o]];
-        for (const d of [-0.06, 0.06]) S.fan(P.map(([a, b, c]) => [a, b, c + d]), 'jetg', [0, 0, d], 0.9);
-        S.quad([4.4, 2.7, z - 0.06], [7.6, 5.6, z + o - 0.06], [7.6, 5.6, z + o + 0.06], [4.4, 2.7, z + 0.06], 'jetg');
+  const fighter =
+    (tails = 2, cover = false) =>
+    S => {
+      const sec = (x, y, w, h) =>
+        Array.from({ length: 13 }, (_, i) => {
+          const t = (i / 12) * Math.PI * 2;
+          return [x, y + Math.sin(t) * h, Math.cos(t) * w * (1 - 0.25 * Math.max(0, Math.sin(t)))];
+        });
+      const st = [
+        [-9.4, 2.0, 0.03, 0.03],
+        [-8.2, 2.05, 0.38, 0.36],
+        [-6.4, 2.15, 0.62, 0.62],
+        [-4, 2.2, 0.85, 0.75],
+        [-1.5, 2.15, 1.7, 0.8],
+        [3, 2.15, 1.8, 0.78],
+        [7, 2.2, 1.55, 0.62],
+        [8.6, 2.2, 1.3, 0.5],
+      ];
+      S.grid(
+        st.map(s => sec(...s)),
+        { center: i => [(st[i][0] + st[i + 1][0]) / 2, 2.15, 0], tag: 'jetg' },
+      );
+      S.fan(sec(...st[7]), 'dark', [1, 0, 0]);
+      S.geom(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), cover ? 'red' : 'glass', {
+        pos: [-4.7, 2.62, 0],
+        scl: [2.0, 0.78, 0.5],
+        tint: cover ? 0.6 : null,
+      });
+      const slab = (P, th) => {
+        const n = P.map(p => [p[0], p[1] - th, p[2]]);
+        S.fan(P, 'jetg', [0, 1, 0]);
+        S.fan(n, 'jetg', [0, -1, 0], 0.8);
+        for (let i = 0; i < P.length; i++) S.quad(n[i], n[(i + 1) % P.length], P[(i + 1) % P.length], P[i], 'jetg');
+      };
+      for (const s of [1, -1]) {
+        const m = P => (s > 0 ? P : P.map(([x, y, z]) => [x, y, -z]).reverse());
+        slab(
+          m(
+            [
+              [-3.4, 2.45, 1.2],
+              [5.0, 2.4, 1.2],
+              [4.9, 2.3, 6.2],
+              [2.9, 2.3, 6.2],
+            ].reverse(),
+          ),
+          0.14,
+        );
+        slab(
+          m(
+            [
+              [6.0, 2.2, 1.3],
+              [9.6, 2.2, 1.3],
+              [10.2, 2.15, 4.1],
+              [8.9, 2.15, 4.1],
+            ].reverse(),
+          ),
+          0.1,
+        );
+        if (tails > 1 || s > 0) {
+          const z = tails > 1 ? s * 1.35 : 0,
+            o = tails > 1 ? s * 0.45 : 0,
+            P = [
+              [4.4, 2.7, z],
+              [8.6, 2.6, z],
+              [9.4, 5.6, z + o],
+              [7.6, 5.6, z + o],
+            ];
+          for (const d of [-0.06, 0.06])
+            S.fan(
+              P.map(([a, b, c]) => [a, b, c + d]),
+              'jetg',
+              [0, 0, d],
+              0.9,
+            );
+          S.quad([4.4, 2.7, z - 0.06], [7.6, 5.6, z + o - 0.06], [7.6, 5.6, z + o + 0.06], [4.4, 2.7, z + 0.06], 'jetg');
+        }
+        bar(S, [2.2, 1.7, s * 1.3], [2.3, 0.4, s * 1.5], 0.09, 'white');
+        S.geom(cyl(0.42, 0.42, 0.3, 14), 'rubber', { pos: [2.3, 0.42, s * 1.6], rot: [Math.PI / 2, 0, 0] });
+        box(S, 1.6, 0.75, 0.7, -1.9, 1.8, s * 1.35, cover ? 'red' : 'dark', cover ? 0.7 : 1);
       }
-      bar(S, [2.2, 1.7, s * 1.3], [2.3, 0.4, s * 1.5], 0.09, 'white');
-      S.geom(cyl(0.42, 0.42, 0.3, 14), 'rubber', { pos: [2.3, 0.42, s * 1.6], rot: [Math.PI / 2, 0, 0] });
-      box(S, 1.6, 0.75, 0.7, -1.9, 1.8, s * 1.35, cover ? 'red' : 'dark', cover ? 0.7 : 1);
-    }
-    bar(S, [-5.2, 1.7, 0], [-5.1, 0.35, 0], 0.07, 'white');
-    S.geom(cyl(0.3, 0.3, 0.2, 14), 'rubber', { pos: [-5.1, 0.3, 0], rot: [Math.PI / 2, 0, 0] });
-  };
+      bar(S, [-5.2, 1.7, 0], [-5.1, 0.35, 0], 0.07, 'white');
+      S.geom(cyl(0.3, 0.3, 0.2, 14), 'rubber', { pos: [-5.1, 0.3, 0], rot: [Math.PI / 2, 0, 0] });
+    };
 
   // ---- vehículos
   const tyres = (S, xs, w, r = 0.42) => {
     for (const x of xs) for (const s of [-1, 1]) S.geom(cyl(r, r, 0.28, 12), 'rubber', { pos: [x, r, s * w], rot: [Math.PI / 2, 0, 0] });
   };
-  const car = (col, tint = 1) => S => {
-    box(S, 4.4, 0.62, 1.78, 0, 0.7, 0, col, tint);
-    box(S, 2.3, 0.56, 1.56, 0.25, 1.28, 0, 'glass');
-    box(S, 1.9, 0.06, 1.5, 0.3, 1.58, 0, col, tint);
-    tyres(S, [-1.35, 1.4], 0.82, 0.33);
-  };
-  const pickup = (col, tint = 1) => S => {
-    box(S, 5.4, 0.5, 1.9, 0, 0.82, 0, col, tint);
-    box(S, 1.9, 0.72, 1.74, -0.45, 1.42, 0, 'glass');
-    box(S, 1.6, 0.07, 1.68, -0.4, 1.8, 0, col, tint);
-    for (const s of [-1, 1]) box(S, 2.2, 0.42, 0.08, 1.55, 1.25, s * 0.9, col, tint);
-    box(S, 0.5, 0.12, 1.1, -0.4, 1.9, 0, 'orange');
-    tyres(S, [-1.75, 1.7], 0.88, 0.4);
-  };
+  const car =
+    (col, tint = 1) =>
+    S => {
+      box(S, 4.4, 0.62, 1.78, 0, 0.7, 0, col, tint);
+      box(S, 2.3, 0.56, 1.56, 0.25, 1.28, 0, 'glass');
+      box(S, 1.9, 0.06, 1.5, 0.3, 1.58, 0, col, tint);
+      tyres(S, [-1.35, 1.4], 0.82, 0.33);
+    };
+  const pickup =
+    (col, tint = 1) =>
+    S => {
+      box(S, 5.4, 0.5, 1.9, 0, 0.82, 0, col, tint);
+      box(S, 1.9, 0.72, 1.74, -0.45, 1.42, 0, 'glass');
+      box(S, 1.6, 0.07, 1.68, -0.4, 1.8, 0, col, tint);
+      for (const s of [-1, 1]) box(S, 2.2, 0.42, 0.08, 1.55, 1.25, s * 0.9, col, tint);
+      box(S, 0.5, 0.12, 1.1, -0.4, 1.9, 0, 'orange');
+      tyres(S, [-1.75, 1.7], 0.88, 0.4);
+    };
   const tanker = S => {
     // camión cisterna de combustible
     box(S, 2.1, 1.9, 2.3, -4.1, 1.75, 0, 'olive', 1.5);
@@ -278,8 +332,13 @@ export function airbase() {
       oh = 10.6; // semiancho, fondo, alero, cumbrera, semihueco y alto del portón
     const wallX = (s, inn) => {
       const x = s * (w - (inn ? 0.4 : 0)),
-        q = [[x, 0, 0], [x, 0, -d], [x, e, -d], [x, e, 0]];
-      (s > 0) !== inn ? S.quad(...q, inn ? 'inner' : 'blue', inn ? 0.9 : 1) : S.quad(...q.reverse(), inn ? 'inner' : 'blue', inn ? 0.9 : 1);
+        q = [
+          [x, 0, 0],
+          [x, 0, -d],
+          [x, e, -d],
+          [x, e, 0],
+        ];
+      s > 0 !== inn ? S.quad(...q, inn ? 'inner' : 'blue', inn ? 0.9 : 1) : S.quad(...q.reverse(), inn ? 'inner' : 'blue', inn ? 0.9 : 1);
     };
     for (const s of [-1, 1]) {
       wallX(s, false);
@@ -289,9 +348,30 @@ export function airbase() {
         b = s < 0 ? -o : w;
       paneZ(S, a, b, 0, e, 0, 'blue');
       S.quad([b, 0, -0.4], [a, 0, -0.4], [a, e, -0.4], [b, e, -0.4], 'inner', 0.7);
-      S.quad(...(s > 0 ? [[o, 0, 0], [o, 0, -0.4], [o, oh, -0.4], [o, oh, 0]] : [[-o, 0, -0.4], [-o, 0, 0], [-o, oh, 0], [-o, oh, -0.4]]).reverse(), 'white');
+      S.quad(
+        ...(s > 0
+          ? [
+              [o, 0, 0],
+              [o, 0, -0.4],
+              [o, oh, -0.4],
+              [o, oh, 0],
+            ]
+          : [
+              [-o, 0, -0.4],
+              [-o, 0, 0],
+              [-o, oh, 0],
+              [-o, oh, -0.4],
+            ]
+        ).reverse(),
+        'white',
+      );
       // faldones de cubierta, vistos por fuera y por dentro
-      const P = [[s * (w + 0.7), e - 0.1, 0.8], [s * (w + 0.7), e - 0.1, -d - 0.8], [0, k, -d - 0.8], [0, k, 0.8]];
+      const P = [
+        [s * (w + 0.7), e - 0.1, 0.8],
+        [s * (w + 0.7), e - 0.1, -d - 0.8],
+        [0, k, -d - 0.8],
+        [0, k, 0.8],
+      ];
       S.quad(...(s > 0 ? P : P.slice().reverse()), 'roof');
       const I = P.map(([x, y, z]) => [x, y - 0.35, z]);
       S.quad(...(s > 0 ? I.reverse() : I), 'inner', 0.55);
@@ -330,8 +410,7 @@ export function airbase() {
         }
         box(S, 0.5, e, 0.4, s * (w - 0.7), e / 2, z, 'white', 0.8);
       }
-      if (i < 5)
-        for (const x of [-22, -11, 0, 11, 22]) box(S, 1.5, 0.14, 0.7, x, e - 1.3, z - 3.8, 'lamp');
+      if (i < 5) for (const x of [-22, -11, 0, 11, 22]) box(S, 1.5, 0.14, 0.7, x, e - 1.3, z - 3.8, 'lamp');
     }
     for (const x of [-18, 0, 18]) for (const z of [-7, -21, -35]) light(x, 11, z, cool, 150);
     light(0, 9, 3, cool, 130);
@@ -340,16 +419,14 @@ export function airbase() {
       light(x, 11.4, 1.6, warm, 90, 0.42);
     }
     // bancos y armarios al fondo
-    for (let i = 0; i < 9; i++) box(S, 2.6, 1.0 + (i % 3) * 0.7, 0.9, -25 + i * 6, 0.6 + (i % 3) * 0.35, -d + 1.6, ['red', 'navy', 'galv', 'yellow'][i % 4], 0.9);
+    for (let i = 0; i < 9; i++)
+      box(S, 2.6, 1.0 + (i % 3) * 0.7, 0.9, -25 + i * 6, 0.6 + (i % 3) * 0.35, -d + 1.6, ['red', 'navy', 'galv', 'yellow'][i % 4], 0.9);
     // anejo de oficinas
     block(27, 9, 7.6, 2)(offset(S, w + 13.5, -14), (x, y, z, ...r) => light(x + w + 13.5, y, z - 14, ...r));
   };
   /** Vista desplazada de un Soup para reutilizar piezas dentro de otra. */
   const offset = (S, x, z) =>
-    new Proxy(S, {
-      get: (o, k) =>
-        k === 'tri' ? (a, b, c, t, n) => o.tri(...[a, b, c].map(p => [p[0] + x, p[1], p[2] + z]), t, n) : o[k],
-    });
+    new Proxy(S, { get: (o, k) => (k === 'tri' ? (a, b, c, t, n) => o.tri(...[a, b, c].map(p => [p[0] + x, p[1], p[2] + z]), t, n) : o[k]) });
 
   // ---- edificio de oficinas: forjados, ventanas, peto y maquinaria en cubierta
   const block =
@@ -369,7 +446,9 @@ export function airbase() {
           if (f === 0 && i === Math.floor(n / 2)) continue;
           for (const s of [1, -1]) {
             const t = q() > 0.45 ? 0.6 + q() * 0.7 : 0.03;
-            s > 0 ? paneZ(S, x - 0.85, x + 0.85, y0, y1, d / 2 + 0.03, 'win', t) : S.quad([x + 0.85, y0, -d / 2 - 0.03], [x - 0.85, y0, -d / 2 - 0.03], [x - 0.85, y1, -d / 2 - 0.03], [x + 0.85, y1, -d / 2 - 0.03], 'win', t);
+            s > 0
+              ? paneZ(S, x - 0.85, x + 0.85, y0, y1, d / 2 + 0.03, 'win', t)
+              : S.quad([x + 0.85, y0, -d / 2 - 0.03], [x - 0.85, y0, -d / 2 - 0.03], [x - 0.85, y1, -d / 2 - 0.03], [x + 0.85, y1, -d / 2 - 0.03], 'win', t);
           }
           box(S, 1.9, 0.1, 0.22, x, y0 - 0.06, d / 2 + 0.1, 'white', 0.8);
         }
@@ -377,7 +456,12 @@ export function airbase() {
           const z = (i - (m - 1) / 2) * 2.6;
           for (const s of [1, -1]) {
             const X = s * (w / 2 + 0.03),
-              P = [[X, y0, z + s * 0.85], [X, y0, z - s * 0.85], [X, y1, z - s * 0.85], [X, y1, z + s * 0.85]];
+              P = [
+                [X, y0, z + s * 0.85],
+                [X, y0, z - s * 0.85],
+                [X, y1, z - s * 0.85],
+                [X, y1, z + s * 0.85],
+              ];
             S.quad(...P, 'win', q() > 0.5 ? 0.6 + q() * 0.6 : 0.03);
           }
         }
@@ -407,14 +491,24 @@ export function airbase() {
     S.grid([ring(0.7, 0.012), ring(0.7, -0.03)], { center: [0, e, -d], tag: 'galv', tint: 0.8 });
     for (const s of [-1, 1]) {
       const x = (s * w) / 2,
-        q = [[x, 0, 0], [x, 0, -d], [x, e, -d], [x, e, 0]];
+        q = [
+          [x, 0, 0],
+          [x, 0, -d],
+          [x, e, -d],
+          [x, e, 0],
+        ];
       S.quad(...(s > 0 ? q : q.reverse()), 'grey', 0.9);
       for (let i = 0; i < 6; i++) box(S, 0.5, e, 0.5, x + s * 0.25, e / 2, -3 - (i * (d - 6)) / 5, 'conc', 0.9);
       box(S, 7, 4.2, d * 0.7, x + s * 3.5, 2.1, -d * 0.45, 'grey', 0.8);
       for (let i = 0; i < 6; i++) {
         const X = x + s * 7.03,
           z = -d * 0.2 - i * 4,
-          P = [[X, 1.5, z + s * 0.9], [X, 1.5, z - s * 0.9], [X, 2.9, z - s * 0.9], [X, 2.9, z + s * 0.9]];
+          P = [
+            [X, 1.5, z + s * 0.9],
+            [X, 1.5, z - s * 0.9],
+            [X, 2.9, z - s * 0.9],
+            [X, 2.9, z + s * 0.9],
+          ];
         S.quad(...P, 'win', i % 3 ? 0.9 : 0.05);
       }
       paneZ(S, x + s * 2, x + s * 2 + 1.1, 0, 2.2, -d * 0.1 + 0.04, 'navy', 1.4);
@@ -434,7 +528,16 @@ export function airbase() {
         z = i % 2 ? 0.35 : 0.65;
       box(S, lw + 0.15, top, 0.14, x, top / 2, z, 'sand', 0.86);
       for (let r = 0; r < 3; r++) {
-        paneZ(S, x - lw / 2 + 0.35 + (r * (lw - 0.5)) / 3, x - lw / 2 + 0.15 + ((r + 1) * (lw - 0.5)) / 3, top * 0.66, top * 0.82, z + 0.09, 'win', (i * 3 + r) % 4 ? 0.75 : 0.06);
+        paneZ(
+          S,
+          x - lw / 2 + 0.35 + (r * (lw - 0.5)) / 3,
+          x - lw / 2 + 0.15 + ((r + 1) * (lw - 0.5)) / 3,
+          top * 0.66,
+          top * 0.82,
+          z + 0.09,
+          'win',
+          (i * 3 + r) % 4 ? 0.75 : 0.06,
+        );
       }
       for (const y of [0.05, 0.36, 0.6, 0.9]) box(S, lw, 0.14, 0.06, x, top * y, z + 0.1, 'galv', 0.6);
       for (let r = 0; r < 4; r++) {
@@ -446,7 +549,12 @@ export function airbase() {
     if (doorOpen) {
       // interior visible por el hueco
       paneZ(S, -w / 2 + 1, w / 2 - 1, 0, top, -d + 1, 'inner', 0.8);
-      const q = [[w / 2 - 0.5, 0, 0], [w / 2 - 0.5, top, 0], [w / 2 - 0.5, top, -d], [w / 2 - 0.5, 0, -d]];
+      const q = [
+        [w / 2 - 0.5, 0, 0],
+        [w / 2 - 0.5, top, 0],
+        [w / 2 - 0.5, top, -d],
+        [w / 2 - 0.5, 0, -d],
+      ];
       S.quad(...q, 'inner', 0.7);
       S.quad(...q.map(([x, y, z]) => [-x, y, z]).reverse(), 'inner', 0.7);
       S.quad([-w / 2, top + 0.2, -d], [w / 2, top + 0.2, -d], [w / 2, top + 0.2, 0], [-w / 2, top + 0.2, 0], 'inner', 0.4);
@@ -462,7 +570,20 @@ export function airbase() {
     digits(S, String(num), 0, h * 0.82, 0.06, 0.62, 'navy');
     for (let i = 0; i < 4; i++) cylinder(S, 0, h + 0.7, -5 - (i * (d - 10)) / 3, 0.6, 1.0, 'galv', 0.8);
   };
-  const GL = { 0: '757575557', 1: '262222227', 2: '711744447', 3: '711711117', 4: '555711111', 5: '744711117', 6: '744755557', 7: '711112222', 8: '755755557', 9: '755711117', A: '755755555', B: '655655556' };
+  const GL = {
+    0: '757575557',
+    1: '262222227',
+    2: '711744447',
+    3: '711711117',
+    4: '555711111',
+    5: '744711117',
+    6: '744755557',
+    7: '711112222',
+    8: '755755557',
+    9: '755711117',
+    A: '755755555',
+    B: '655655556',
+  };
   /** Rótulo de trazos gruesos, cara a +z; s: tamaño de celda. */
   const digits = (S, txt, x, y, z, s, tag) => {
     [...txt].forEach((ch, i) => {
@@ -470,13 +591,15 @@ export function airbase() {
       if (!g) return;
       const ox = x + (i - (txt.length - 1) / 2) * s * 4;
       for (let r = 0; r < 9; r++)
-        for (let c = 0; c < 3; c++) if ((+g[r] >> (2 - c)) & 1) paneZ(S, ox + (c - 1.5) * s, ox + (c - 0.5) * s, y + (4 - r) * s * 0.6, y + (5 - r) * s * 0.6, z, tag);
+        for (let c = 0; c < 3; c++)
+          if ((+g[r] >> (2 - c)) & 1) paneZ(S, ox + (c - 1.5) * s, ox + (c - 0.5) * s, y + (4 - r) * s * 0.6, y + (5 - r) * s * 0.6, z, tag);
     });
   };
 
   // ---- torre de control
   const tower = (S, light) => {
-    const oct = (r0, r1, h, y, tag, tint, n = 8) => S.geom(new THREE.CylinderGeometry(r1, r0, h, n, 1).rotateY(Math.PI / n), tag, { pos: [0, y + h / 2, 0], tint });
+    const oct = (r0, r1, h, y, tag, tint, n = 8) =>
+      S.geom(new THREE.CylinderGeometry(r1, r0, h, n, 1).rotateY(Math.PI / n), tag, { pos: [0, y + h / 2, 0], tint });
     oct(4.0, 3.5, 27, 0, 'conc', 1);
     for (let f = 0; f < 7; f++)
       for (const x of [-0.75, 0.75]) paneZ(S, x - 0.42, x + 0.42, 3.4 + f * 3.3, 4.9 + f * 3.3, 3.75 - f * 0.05, 'win', f % 3 ? 1 : 0.1);
@@ -488,11 +611,12 @@ export function airbase() {
       box(S, 2.8, 0.9, 0.08, Math.sin(a) * 5.58, 30.5, Math.cos(a) * 5.58, 'win', i % 3 ? 0.9 : 0.1, [0, a, 0]);
     }
     oct(7.4, 7.4, 0.3, 31.6, 'galv', 0.8); // pasarela
-    for (const y of [32.45, 33.0]) for (let i = 0; i < 16; i++) {
-      const p = k => [Math.sin((k / 16) * 6.2832) * 7.2, y, Math.cos((k / 16) * 6.2832) * 7.2];
-      bar(S, p(i), p(i + 1), 0.035, 'galv');
-      if (y > 32.9) bar(S, [p(i)[0], 31.8, p(i)[2]], p(i), 0.035, 'galv');
-    }
+    for (const y of [32.45, 33.0])
+      for (let i = 0; i < 16; i++) {
+        const p = k => [Math.sin((k / 16) * 6.2832) * 7.2, y, Math.cos((k / 16) * 6.2832) * 7.2];
+        bar(S, p(i), p(i + 1), 0.035, 'galv');
+        if (y > 32.9) bar(S, [p(i)[0], 31.8, p(i)[2]], p(i), 0.035, 'galv');
+      }
     oct(4.7, 5.9, 3.5, 31.9, 'cab', 1);
     for (let i = 0; i < 16; i++) {
       const a = ((i + 0.0) / 16) * 6.2832,
@@ -502,7 +626,13 @@ export function airbase() {
     oct(6.7, 6.7, 0.55, 35.4, 'white', 0.75);
     oct(2.6, 2.2, 1.3, 35.95, 'galv', 0.8);
     S.geom(new THREE.SphereGeometry(1.25, 16, 10), 'white', { pos: [-2.9, 37.2, 1.2] });
-    for (const [x, z, h] of [[0, 0, 9], [2.6, 2.2, 5], [3.4, -1.6, 6.5], [-1.4, -3.2, 4.4]]) bar(S, [x, 36, z], [x, 36 + h, z], 0.05, 'steel');
+    for (const [x, z, h] of [
+      [0, 0, 9],
+      [2.6, 2.2, 5],
+      [3.4, -1.6, 6.5],
+      [-1.4, -3.2, 4.4],
+    ])
+      bar(S, [x, 36, z], [x, 36 + h, z], 0.05, 'steel');
     for (const y of [38.5, 40, 41.5]) bar(S, [-0.8, y, 0], [0.8, y, 0], 0.03, 'steel');
     light(0, 33.5, 0, [0.5, 0.9, 1], 16);
     DOTS.push([146, 45.2, -178, ...red, 0.5]);
@@ -528,7 +658,8 @@ export function airbase() {
           const z2 = z + (L - 2) / 5;
           bar(S, [x, h - 0.1, z], [x, h - 0.1, z2], 0.13, 'white', 0.75);
           bar(S, [x, h - 1.2, z], [x, h - 1.2, z2], 0.09, 'white', 0.75);
-          for (let k = 0; k < 6; k++) bar(S, [x, h - (k % 2 ? 1.2 : 0.1), z + ((z2 - z) * k) / 6], [x, h - (k % 2 ? 0.1 : 1.2), z + ((z2 - z) * (k + 1)) / 6], 0.045, 'white', 0.75);
+          for (let k = 0; k < 6; k++)
+            bar(S, [x, h - (k % 2 ? 1.2 : 0.1), z + ((z2 - z) * k) / 6], [x, h - (k % 2 ? 0.1 : 1.2), z + ((z2 - z) * (k + 1)) / 6], 0.045, 'white', 0.75);
         }
       }
       box(S, D - 1, 0.5, 0.3, 0, h - 0.1, z, 'white', 0.7);
@@ -544,10 +675,11 @@ export function airbase() {
   // ---- refugio reforzado cubierto de tierra
   const has = (S, light) => {
     const n = 14,
-      R = (w, h, z) => Array.from({ length: n + 1 }, (_, i) => {
-        const t = (Math.PI * i) / n;
-        return [-Math.cos(t) * w, Math.pow(Math.sin(t), 0.8) * h, z];
-      });
+      R = (w, h, z) =>
+        Array.from({ length: n + 1 }, (_, i) => {
+          const t = (Math.PI * i) / n;
+          return [-Math.cos(t) * w, Math.pow(Math.sin(t), 0.8) * h, z];
+        });
     S.grid([R(11.5, 8.6, 0.6), R(17, 9.6, -5), R(18, 9.6, -26), R(13, 5, -36), R(8, 0.2, -42)], { center: [0, 0, -15], tag: 'turf' });
     S.grid([R(11.5, 8.6, 0.6), R(9.6, 7.0, 0.6)], { center: [0, 3, -30], tag: 'conc' });
     S.grid([R(9.6, 7.0, 0.6), R(9.6, 7.0, -1.5)], { center: [0, 0, 0], tag: 'conc', inv: true, tint: 0.6 });
@@ -569,22 +701,31 @@ export function airbase() {
     }
     cylinder(S, 0, 13, 0, 0.7, 26, 'white', 0.8);
     const m = 20,
-      Y = [[4.0, 24], [5.7, 26], [6.2, 28.4], [5.9, 31], [4.4, 33.2], [2.2, 34.4], [0.05, 34.8]];
+      Y = [
+        [4.0, 24],
+        [5.7, 26],
+        [6.2, 28.4],
+        [5.9, 31],
+        [4.4, 33.2],
+        [2.2, 34.4],
+        [0.05, 34.8],
+      ];
     for (let r = 0; r < Y.length - 1; r++)
       for (let i = 0; i < m; i++) {
         const p = (k, [R, y]) => [Math.sin((k / m) * 6.2832) * R, y, Math.cos((k / m) * 6.2832) * R];
-        S.quad(p(i, Y[r]), p(i + 1, Y[r]), p(i + 1, Y[r + 1]), p(i, Y[r + 1]), (i >> 1) + r & 1 ? 'orange' : 'white', 0.95);
+        S.quad(p(i, Y[r]), p(i + 1, Y[r]), p(i + 1, Y[r + 1]), p(i, Y[r + 1]), ((i >> 1) + r) & 1 ? 'orange' : 'white', 0.95);
       }
     DOTS.push([-196, 35.4, -196, ...red, 0.4]);
   };
   const radar = S => {
-    for (const x of [-3, 3]) for (const z of [-3, 3]) {
-      bar(S, [x, 0, z], [x * 0.85, 13, z * 0.85], 0.16, 'galv');
-      for (let k = 0; k < 4; k++) {
-        bar(S, [x, k * 3.2, z], [-x, k * 3.2 + 3.2, z], 0.06, 'galv');
-        bar(S, [x, k * 3.2, z], [x, k * 3.2 + 3.2, -z], 0.06, 'galv');
+    for (const x of [-3, 3])
+      for (const z of [-3, 3]) {
+        bar(S, [x, 0, z], [x * 0.85, 13, z * 0.85], 0.16, 'galv');
+        for (let k = 0; k < 4; k++) {
+          bar(S, [x, k * 3.2, z], [-x, k * 3.2 + 3.2, z], 0.06, 'galv');
+          bar(S, [x, k * 3.2, z], [x, k * 3.2 + 3.2, -z], 0.06, 'galv');
+        }
       }
-    }
     box(S, 7.4, 0.4, 7.4, 0, 13.2, 0, 'galv');
     S.geom(new THREE.IcosahedronGeometry(5.0, 3), 'white', { pos: [0, 17.6, 0] });
   };
@@ -592,7 +733,14 @@ export function airbase() {
     for (const x of [-15, 0, 15]) {
       S.geom(cyl(6, 6, 8, 28), 'white', { pos: [x, 4, 0], tint: 0.85 });
       S.geom(cyl(0.3, 6.05, 0.9, 28), 'white', { pos: [x, 8.45, 0], tint: 0.8 });
-      for (let k = 0; k < 9; k++) bar(S, [x + Math.sin(k * 0.17) * 6.2, k * 0.9, Math.cos(k * 0.17) * 6.2], [x + Math.sin(k * 0.17 + 0.17) * 6.2, k * 0.9 + 0.9, Math.cos(k * 0.17 + 0.17) * 6.2], 0.05, 'steel');
+      for (let k = 0; k < 9; k++)
+        bar(
+          S,
+          [x + Math.sin(k * 0.17) * 6.2, k * 0.9, Math.cos(k * 0.17) * 6.2],
+          [x + Math.sin(k * 0.17 + 0.17) * 6.2, k * 0.9 + 0.9, Math.cos(k * 0.17 + 0.17) * 6.2],
+          0.05,
+          'steel',
+        );
     }
     for (const z of [-9, 9]) box(S, 48, 1.3, 0.4, 0, 0.65, z, 'conc');
     bar(S, [-24, 0.7, 7.4], [24, 0.7, 7.4], 0.16, 'yellow', 0.8);
@@ -629,7 +777,7 @@ export function airbase() {
       Q = rnd(seed),
       pine = tag === 'pine',
       M = pine ? 5 : 8;
-    for (let u = 0; u < L; ) {
+    for (let u = 0; u < L;) {
       const wd = pine ? 3 + 2.4 * Q() : 5 + 6 * Q(),
         clump = 0.74 + 0.16 * Math.sin(u * 0.045 + seed) + 0.1 * Math.sin(u * 0.13),
         H = h * clump * (0.74 + 0.42 * Q()),
@@ -641,12 +789,18 @@ export function airbase() {
       let P = null;
       for (let i = 0; i <= M; i++) {
         const k = (i / M) * 2 - 1,
-          y = pine ? H * (1 - Math.pow(Math.abs(k), 0.8) * 0.8) * (0.93 + 0.14 * Q()) : H * (0.42 + 0.58 * Math.pow(Math.max(0, 1 - k * k), 0.5)) * (0.9 + 0.2 * Q()),
+          y = pine
+            ? H * (1 - Math.pow(Math.abs(k), 0.8) * 0.8) * (0.93 + 0.14 * Q())
+            : H * (0.42 + 0.58 * Math.pow(Math.max(0, 1 - k * k), 0.5)) * (0.9 + 0.2 * Q()),
           e = (k * wd) / 1.3,
           bulge = (1 - k * k) * 1.6,
           X = x + dx * e - dz * (off + bulge),
           Z = z + dz * e + dx * (off + bulge),
-          R = [[X, 0, Z], [X, y * 0.5, Z], [X, y, Z]];
+          R = [
+            [X, 0, Z],
+            [X, y * 0.5, Z],
+            [X, y, Z],
+          ];
         if (P) {
           W.quad(P[0], R[0], R[1], P[1], tag, t * 0.6);
           W.quad(P[1], R[1], R[2], P[2], tag, t);
@@ -683,10 +837,21 @@ export function airbase() {
   put(fuel, -236, -92, Math.PI / 2 - 0.2);
   // oeste: marquesina con dos cazas
   put(canopy, -136, -4, 0);
-  for (const [z, t] of [[-32, 2], [-13, 1], [25, 2]]) put(fighter(t, z === -13), -135, z, Math.PI);
+  for (const [z, t] of [
+    [-32, 2],
+    [-13, 1],
+    [25, 2],
+  ])
+    put(fighter(t, z === -13), -135, z, Math.PI);
   put(block(12, 44, 5, 1, 'sand', 6), -168, -6);
   // sur, al otro lado de la pista de vuelo: refugios reforzados
-  for (const [x, a] of [[-120, 0.12], [-58, 0], [64, 0], [128, -0.12]]) put(has, x, 186, Math.PI + a);
+  for (const [x, a] of [
+    [-120, 0.12],
+    [-58, 0],
+    [64, 0],
+    [128, -0.12],
+  ])
+    put(has, x, 186, Math.PI + a);
   // vehículos
   const cars = ['white', 'navy', 'galv', 'red', 'dark', 'olive'];
   for (let i = 0; i < 26; i++) if (q() > 0.22) put(car(cars[Math.floor(q() * 6)], 0.5 + q() * 0.6), 178 + (i % 13) * 2.9, -128 - (i > 12 ? 9 : 0), Math.PI / 2);
@@ -700,30 +865,48 @@ export function airbase() {
   put(pickup('white', 0.8), 84, -122, 2.6);
   // señales de rodaje iluminadas, manga de viento, PAPI y antena del localizador
   const sign = (txt, x, z, a) =>
-    put(S => {
-      const w = 0.9 + txt.length * 0.75;
-      box(S, w, 1.0, 0.2, 0, 0.85, 0, 'sign');
-      for (const s of [-1, 1]) box(S, 0.08, 0.4, 0.1, (s * w) / 3, 0.2, 0, 'dark');
-      digits(S, txt, 0, 0.75, 0.12, 0.155, 'dark');
-    }, x, z, a);
+    put(
+      S => {
+        const w = 0.9 + txt.length * 0.75;
+        box(S, w, 1.0, 0.2, 0, 0.85, 0, 'sign');
+        for (const s of [-1, 1]) box(S, 0.08, 0.4, 0.1, (s * w) / 3, 0.2, 0, 'dark');
+        digits(S, txt, 0, 0.75, 0.12, 0.155, 'dark');
+      },
+      x,
+      z,
+      a,
+    );
   sign('A', -40, -94.6, 0);
   sign('B2', 80, -94.8, 0);
   sign('A1', -82, 64.6, Math.PI);
   sign('B', 87, 64.8, Math.PI);
   sign('27', -80.5, 101, Math.PI);
-  put(S => {
-    bar(S, [0, 0, 0], [0, 7, 0], 0.06, 'white');
-    const n = 5;
-    for (let i = 0; i < n; i++) S.geom(cyl(0.42 - i * 0.055, 0.42 - (i + 1) * 0.055, 0.75, 12, true).rotateZ(Math.PI / 2), i % 2 ? 'white' : 'orange', { pos: [0.45 + i * 0.73, 6.7 - i * 0.12, 0], rot: [0, 0, -0.16] });
-  }, 40, 92);
+  put(
+    S => {
+      bar(S, [0, 0, 0], [0, 7, 0], 0.06, 'white');
+      const n = 5;
+      for (let i = 0; i < n; i++)
+        S.geom(cyl(0.42 - i * 0.055, 0.42 - (i + 1) * 0.055, 0.75, 12, true).rotateZ(Math.PI / 2), i % 2 ? 'white' : 'orange', {
+          pos: [0.45 + i * 0.73, 6.7 - i * 0.12, 0],
+          rot: [0, 0, -0.16],
+        });
+    },
+    40,
+    92,
+  );
   for (let i = 0; i < 4; i++) {
     put(S => box(S, 0.9, 0.5, 0.7, 0, 0.5, 0, 'orange'), -150, 88 + i * 4.5);
     DOTS.push([-149.4, 0.55, 88 + i * 4.5, ...(i < 2 ? [2.4, 2.3, 2.1] : [2.4, 0.2, 0.1]), 0.3]);
   }
-  for (let i = 0; i < 12; i++) put(S => {
-    bar(S, [0, 0, 0], [0, 2.4, 0], 0.05, 'orange');
-    bar(S, [-0.9, 2.3, 0], [0.9, 2.3, 0], 0.05, 'orange');
-  }, 262, 117 + i * 2.4);
+  for (let i = 0; i < 12; i++)
+    put(
+      S => {
+        bar(S, [0, 0, 0], [0, 2.4, 0], 0.05, 'orange');
+        bar(S, [-0.9, 2.3, 0], [0.9, 2.3, 0], 0.05, 'orange');
+      },
+      262,
+      117 + i * 2.4,
+    );
   // casetas y vallado del perímetro
   put(block(6, 4, 3, 1, 'sand', 11), -40, 96, Math.PI);
   for (let i = 0; i < 120; i++) {
@@ -749,7 +932,20 @@ export function airbase() {
     if (s === 0 && x > -255 && z < -60) continue;
     tree(x, z, 8 + q() * 7, i % 4 === 0 ? 'pine' : 'leaf');
   }
-  for (const [x, z] of [[172, -166], [178, -140], [224, -138], [232, -160], [-186, -138], [-196, -160], [180, 28], [184, -20], [-184, -34], [-188, 20], [-182, 34]]) tree(x, z, 7 + q() * 4);
+  for (const [x, z] of [
+    [172, -166],
+    [178, -140],
+    [224, -138],
+    [232, -160],
+    [-186, -138],
+    [-196, -160],
+    [180, 28],
+    [184, -20],
+    [-184, -34],
+    [-188, 20],
+    [-182, 34],
+  ])
+    tree(x, z, 7 + q() * 4);
   // matas de hierba en los bordes que la cámara puede alcanzar
   for (let i = 0; i < 7600; i++) {
     const S = i < 5400,

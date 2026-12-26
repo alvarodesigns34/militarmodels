@@ -18,8 +18,6 @@ import { halton } from './pass.js';
 import { IDS, NAMES, SLOT, QUALITY, LOOK, BOUNDS, DEFAULTS, restore, persist } from './config.js';
 import { preset, Tween } from './cameras.js';
 import { Governor } from './governor.js';
-import { Film, FILMS } from './film.js';
-import { score } from './score.js';
 import { UI } from './ui.js';
 import { recall, remember } from './cache.js';
 
@@ -173,7 +171,6 @@ class App {
     this.n = 0;
   }
   save() {
-    if (this.film) return;
     if (!TEST) persist(store, S);
     this.ui.sync();
   }
@@ -409,7 +406,6 @@ class App {
     if (this.lost) return;
     const dt = this.last ? Math.min((now - this.last) / 1000, 0.1) : 1 / 60;
     this.last = now;
-    if (this.film) return this.film.play(dt);
     if (this.n > 0) this.gov.pause();
     else if (now > 6000 && this.gov.push(dt * 1000) !== null) this.targets(); // la resolución solo se adapta mientras hay movimiento
     this.step(Math.min(dt, 0.05));
@@ -483,72 +479,6 @@ class App {
     });
     this.post.accumulate(n);
     this.post.finish(this.time, n, lay ? 2 : live ? 1 : 0);
-  }
-  /** Dibuja y revela un fotograma sin refinado (reproducción de los cortos). */
-  present() {
-    const live = this.eng.live;
-    if (live) this.eng.sides(this.cam);
-    this.draw(null, { flames: true, dirty: true });
-    if (live) this.eng.haze(this.cam, this.post.cp.u, this.asp);
-    this.post.accumulate(0);
-    this.post.finish(this.time, 0, live ? 1 : 0);
-  }
-  /** Fundido a negro (0-1). */
-  set fade(v) {
-    this.post.cp.u.uFd.value = v;
-  }
-  /** Cartela final del corto con opacidad v. */
-  card(v) {
-    this.post.cp.u.uTa.value = v;
-  }
-  /** Reproduce un corto, o vuelve al visor con null. */
-  cine(id) {
-    const was = this.film;
-    if (was) {
-      this.film = null;
-      was.stop?.();
-      was.end();
-      Object.assign(S, was.keep);
-      this.eng.set('off');
-      this.eng.force(0, 0);
-      for (const s of Object.values(this.sets)) if (s.filmEnv) s.filmEnv = null;
-      this.setScene(S.scene, S.night, true);
-      this.setMode(S.mode, true);
-      this.view(S.cam, true);
-      this.systems();
-    }
-    document.body.classList.toggle('film', !!id);
-    if (!id) return this.ui.sync();
-    const f = (this.film = new Film(this, id));
-    f.keep = { ...S, eng: 'off' };
-    this.post.title(f.F.title, f.F.sub, this.cv.width, this.cv.height);
-    if (S.snd) {
-      this.snd.start();
-      if (this.snd.c) f.stop = score(id, this.snd.c, this.snd.bus, this.snd.c.currentTime + 0.1);
-    }
-  }
-  /** Guion técnico para la exportación (tools/render-video.mjs). */
-  films() {
-    return Object.fromEntries(
-      Object.entries(FILMS).map(([id, f]) => [id, { title: f.title, file: f.file, d: f.d, x: f.x || 0, shots: f.shots.map(({ t0, d }) => ({ t0, d })) }]),
-    );
-  }
-  /** Mezcla la banda sonora completa de un corto fuera de tiempo real. Devuelve muestras float32 entrelazadas a 48 kHz. */
-  async bounce(id) {
-    const f = new Film(this, id),
-      c = new OfflineAudioContext(2, Math.ceil(f.F.d * 48000), 48000),
-      s = new Sound();
-    s.build(c, c.destination);
-    for (const e of f.trace()) s.update(e, e.dist, e.room, e.servo, e.t, e.vol);
-    score(id, c, s.bus, 0);
-    const b = await c.startRendering(),
-      [l, r] = [b.getChannelData(0), b.getChannelData(1)],
-      o = new Float32Array(l.length * 2);
-    for (let i = 0; i < l.length; i++) {
-      o[i * 2] = l[i];
-      o[i * 2 + 1] = r[i];
-    }
-    return o;
   }
   /** Mecánica en marcha (0-1), para el sonido de los accionadores. */
   motion() {

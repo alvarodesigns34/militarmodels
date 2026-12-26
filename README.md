@@ -14,10 +14,6 @@ Visor 3D interactivo del **F-22A Raptor**, el **F-35A Lightning II** y el **Su-5
 
 Cada cambio en `main` compila y publica la web con `.github/workflows/pages.yml`, si las pruebas pasan. Requiere **Settings → Pages → Source: GitHub Actions**.
 
-## Cortos
-
-Tres piezas de 34 a 38 segundos, dirigidas y musicadas por código. Se ven en la app desde el botón de información, o como vídeo en [`videos/`](videos/README.md).
-
 ## Desarrollo
 
 ```bash
@@ -35,7 +31,6 @@ npm run test:visual  # navegador real (necesita Playwright)
 | `src/engine.js`, `sound.js` | Motores: llama y calor; mezcla de sonido |
 | `src/env.js`, `studio.js`, `apron.js`, `base.js`, `gse.js` | Hangar, estudio, pista, base aérea y equipos de tierra |
 | `src/config.js`, `cameras.js`, `governor.js`, `cache.js` | Ajustes, encuadres, resolución dinámica y cálculos guardados |
-| `src/film.js`, `score.js` | Guion y música de los cortos |
 | `src/pass.js`, `post.js`, `ui.js`, `index.html` | Imagen final e interfaz |
 | `tools/`, `test/` | Capturas, exportación de vídeo y pruebas |
 | `public/` | Manifiesto, iconos y service worker |

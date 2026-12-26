@@ -1,6 +1,5 @@
 // Interfaz táctil. El DOM pone texto, foco y toques; el cristal que hay detrás lo refracta el sombreador final con la imagen real.
 import { clamp } from './geo.js';
-import { FILMS } from './film.js';
 const $ = (s, e = document) => e.querySelector(s),
   $$ = s => document.querySelectorAll(s),
   el = h => {
@@ -60,15 +59,6 @@ export class UI {
         );
     const cs = $('#cams');
     for (const [k, n] of CAMS) cs.append(el(`<button data-cam="${k}">${n}</button>`));
-    for (const [k, f] of Object.entries(FILMS))
-      $('#cine').append(
-        el(
-          `<button data-film="${k}" title="${f.about}"><svg viewBox="0 0 24 24"><path d="M7 4.500v15l12.500-7.500Z" /></svg>${f.title}<small>${Math.round(f.d)} s</small></button>`,
-        ),
-      );
-    on('[data-film]', b => A.cine(b.dataset.film));
-    $('#gl').addEventListener('pointerup', () => A.film && A.cine(null));
-    addEventListener('keydown', e => e.key === 'Escape' && A.film && A.cine(null));
     on('[data-mode]', b => A.setMode(b.dataset.mode));
     on('[data-scene]', b => {
       if (S.scene !== b.dataset.scene) A.setScene(b.dataset.scene);
@@ -176,12 +166,7 @@ export class UI {
         p.r = parseFloat(getComputedStyle(p.e).borderTopLeftRadius) || 0;
       }
       {
-        const want =
-          !on || !r.width || document.body.classList.contains('film') || (p.e.id === 'pow' && this.S.eng === 'off') || (cl && p.e.id !== 'hide')
-            ? 0
-            : p.e.id === 'hide' && cl
-              ? 0.8
-              : 1;
+        const want = !on || !r.width || (p.e.id === 'pow' && this.S.eng === 'off') || (cl && p.e.id !== 'hide') ? 0 : p.e.id === 'hide' && cl ? 0.8 : 1;
         if (Math.abs(a - want) > 0.01 && !(a === 0 && getComputedStyle(p.e).visibility === 'hidden')) still = false;
       }
       A[i].set(clamp(p.r || 0, 0, Math.min(r.width, r.height) / 2 || 1), a);

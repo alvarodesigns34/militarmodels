@@ -44,7 +44,8 @@ export function makeStudio(h, r, T) {
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: { uDk },
-      vertexShader: 'varying vec3 d; void main(){ vec4 w=modelMatrix*vec4(position,1.); d=w.xyz-cameraPosition; gl_Position=(projectionMatrix*viewMatrix*w).xyww; }',
+      vertexShader:
+        'varying vec3 d; void main(){ vec4 w=modelMatrix*vec4(position,1.); d=w.xyz-cameraPosition; gl_Position=(projectionMatrix*viewMatrix*w).xyww; }',
       fragmentShader: `varying vec3 d; ${BG}${GLOW} void main(){ gl_FragColor=vec4(bg(normalize(d))*glow(d),1.); }`,
     }),
   ));

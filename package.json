@@ -9,8 +9,7 @@
     "preview": "npm run build && esbuild --servedir=dist --serve=8000",
     "test": "node --test test/*.test.mjs",
     "test:visual": "npm run build && node test/smoke.mjs",
-    "format": "prettier --write src/*.js tools/*.mjs test/*.mjs build.mjs",
-    "film": "npm run build && node tools/render-video.mjs"
+    "format": "prettier --write src/*.js tools/*.mjs test/*.mjs build.mjs"
   },
   "dependencies": {
     "three": "^0.186.0"

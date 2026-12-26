@@ -293,12 +293,7 @@ export function makeApron(h, r, T) {
     uAm = { value: new THREE.Vector3() }, // irradiancia del cielo
     uDisc = { value: 1 },
     uNi = { value: 0 }, // encendido de las luces de la base
-    site = {
-      uPl: { value: null },
-      uSs: { value: null },
-      uSsM: { value: new THREE.Matrix4() },
-      uSsR: { value: new THREE.Vector3() },
-    };
+    site = { uPl: { value: null }, uSs: { value: null }, uSsM: { value: new THREE.Matrix4() }, uSsR: { value: new THREE.Vector3() } };
   s.uNi = uNi;
   const base = airbase();
   {
@@ -322,7 +317,8 @@ export function makeApron(h, r, T) {
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: { uSky, uEv, uS, uDisc },
-      vertexShader: 'varying vec3 d; void main(){ vec4 w=modelMatrix*vec4(position,1.); d=w.xyz-cameraPosition; gl_Position=(projectionMatrix*viewMatrix*w).xyww; }',
+      vertexShader:
+        'varying vec3 d; void main(){ vec4 w=modelMatrix*vec4(position,1.); d=w.xyz-cameraPosition; gl_Position=(projectionMatrix*viewMatrix*w).xyww; }',
       fragmentShader: `varying vec3 d; uniform vec3 uS; uniform float uDisc; ${SKY}
       float h3(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
       void main(){ vec3 n=normalize(d),c=horizon(n); float y=min(n.y/max(length(n.xz),1e-3),9.),H=hill(normalize(n.xz+1e-4)),up=smoothstep(H-.0004,H+.0012,y); float mu=dot(n,normalize(uS)); vec3 sc=mix(vec3(24.,8.2,2.2),vec3(34.,17.,6.5),smoothstep(-.02,.16,n.y)); c+=sc*uDisc*up*(smoothstep(.99994,.99998,mu)+.05*exp(-(1.-mu)*3000.))*(1.-smoothstep(.45,.75,uEv));
@@ -336,12 +332,12 @@ export function makeApron(h, r, T) {
 
   // edificios, vehículos y arbolado: luz principal con sombra, cielo, luminarias de la base y bruma hacia el horizonte
   const wo = {
-    vertexColors: true,
-    side: 2,
-    uniforms: { uSky, uEv, uSc, uL, uAm, uNi, uFl: { value: T.floor }, ...site },
-    vertexShader:
-      'attribute vec4 aRM; varying vec3 p,n,c,k; void main(){ vec4 w=modelMatrix*vec4(position,1.); p=w.xyz; n=normal; c=color; k=aRM.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: `varying vec3 p,n,c,k; uniform sampler2D uFl; uniform vec3 uSc,uL,uAm; uniform float uNi; ${SKY}${SITE}
+      vertexColors: true,
+      side: 2,
+      uniforms: { uSky, uEv, uSc, uL, uAm, uNi, uFl: { value: T.floor }, ...site },
+      vertexShader:
+        'attribute vec4 aRM; varying vec3 p,n,c,k; void main(){ vec4 w=modelMatrix*vec4(position,1.); p=w.xyz; n=normal; c=color; k=aRM.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+      fragmentShader: `varying vec3 p,n,c,k; uniform sampler2D uFl; uniform vec3 uSc,uL,uAm; uniform float uNi; ${SKY}${SITE}
     void main(){ vec3 N=normalize(n),d=p-cameraPosition; float D=length(d);
 #ifdef LEAF
       if(p.y>.4&&texture2D(uFl,(p.xy+p.z*vec2(.31,.17))/3.1).r*.6+texture2D(uFl,(p.zy+p.x*vec2(.23,.41))/1.3).b*.4<.40-.05*min(D/300.,1.)) discard; // claros entre las copas
@@ -497,7 +493,10 @@ export function makeApron(h, r, T) {
   s.floor.renderOrder = 8;
   G.add(s.floor);
   // las láminas son trozos opacos del mismo suelo: se dibujan antes y tapan al general, sin mezclar ni sombrear dos veces
-  const mk = new THREE.Mesh(marks(), new THREE.ShaderMaterial({ ...fo, defines: { MARK: 1 }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+  const mk = new THREE.Mesh(
+    marks(),
+    new THREE.ShaderMaterial({ ...fo, defines: { MARK: 1 }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }),
+  );
   mk.rotation.x = Math.PI / 2;
   mk.renderOrder = 7.9;
   s.floor.add(mk);
@@ -505,7 +504,11 @@ export function makeApron(h, r, T) {
   const sd = new THREE.DepthTexture(4096, 2048, THREE.UnsignedShortType),
     sr = new THREE.WebGLRenderTarget(4096, 2048, { format: THREE.RedFormat, depthTexture: sd }),
     sc = new THREE.OrthographicCamera(),
-    sm = new THREE.ShaderMaterial({ side: 2, vertexShader: 'void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'void main(){ gl_FragColor=vec4(0.); }' });
+    sm = new THREE.ShaderMaterial({
+      side: 2,
+      vertexShader: 'void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'void main(){ gl_FragColor=vec4(0.); }',
+    });
   sd.compareFunction = THREE.LessEqualCompare;
   sd.minFilter = sd.magFilter = THREE.LinearFilter;
   site.uSs.value = sd;
@@ -573,9 +576,10 @@ export function makeApron(h, r, T) {
     r.setRenderTarget(null);
     const n = uNi.value,
       set = 1 - ramp(0.1, 0.5, e); // el sol se apaga al ponerse; los proyectores entran después
-    const look = n > 0 && set <= 0.001
-      ? { dir: [-0.5, 0.62, 0.6], col: [1, 0.955, 0.88], sun: 1.55 * n, soft: 0.045, rim: 0.9 * n, rimDir: [14, 24, -40] }
-      : { dir: [AZ[0], Math.max(0.03, uS.value.y), AZ[1]], col: mix3([1, 0.66, 0.4], [1, 0.34, 0.14], ramp(0, 0.4, e)), sun: 5.2 * set, soft: 0.012 };
+    const look =
+      n > 0 && set <= 0.001
+        ? { dir: [-0.5, 0.62, 0.6], col: [1, 0.955, 0.88], sun: 1.55 * n, soft: 0.045, rim: 0.9 * n, rimDir: [14, 24, -40] }
+        : { dir: [AZ[0], Math.max(0.03, uS.value.y), AZ[1]], col: mix3([1, 0.66, 0.4], [1, 0.34, 0.14], ramp(0, 0.4, e)), sun: 5.2 * set, soft: 0.012 };
     s.shade(look.dir);
     return look;
   };

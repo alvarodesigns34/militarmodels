@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BOUNDS, DEFAULTS, IDS, LOOK, QUALITY, SLOT, persist, restore } from '../src/config.js';
-import { FILMS } from '../src/film.js';
 import { clamp, lerp, smooth, stations } from '../src/geo.js';
 import { Governor } from '../src/governor.js';
 import { halton } from '../src/pass.js';
@@ -102,23 +101,4 @@ test('configuración completa para cada avión y escenario', () => {
     for (const l of LOOK[s]) for (const k of ['env', 'ex', 'bl', 'con', 'vig', 'sat']) assert.ok(Number.isFinite(l[k]), `${s}.${k}`);
   }
   assert.ok(QUALITY[DEFAULTS.q]);
-});
-
-test('cortos: tres, de 30 a 50 s, con planos encadenados y cámaras válidas sobre el suelo', () => {
-  const F = Object.values(FILMS);
-  assert.equal(F.length, 3);
-  assert.equal(new Set(F.map(f => f.file)).size, 3);
-  for (const f of F) {
-    assert.ok(f.d >= 30 && f.d <= 50, `${f.title}: ${f.d}`);
-    let t = 0;
-    for (const s of f.shots) {
-      assert.ok(Math.abs(s.t0 - t) < 1e-9);
-      t += s.d;
-      for (let u = 0; u <= 1.1; u += 0.05) {
-        const c = s.cam(u);
-        for (const v of [...c.e, ...c.t, c.fov]) assert.ok(Number.isFinite(v));
-        assert.ok(c.e[1] > 0.25, `${f.title} a ras de suelo: ${c.e[1]}`);
-      }
-    }
-  }
 });

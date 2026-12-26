@@ -27,7 +27,10 @@ export function patch(m, U, o = {}) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\n' + HEAD_V + (o.rm ? 'attribute vec4 aRM; varying vec3 vRM;' : 'attribute float aAO;') + (o.wpn ? 'varying vec2 vWu;' : ''))
+      .replace(
+        '#include <common>',
+        '#include <common>\n' + HEAD_V + (o.rm ? 'attribute vec4 aRM; varying vec3 vRM;' : 'attribute float aAO;') + (o.wpn ? 'varying vec2 vWu;' : ''),
+      )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>\n vAO=${o.rm ? 'aRM.w' : o.orm ? 'max(aAO,.26)' : 'aAO'}; vObj=position; vNo=normal; ${o.rm ? `vRM=aRM.xyz*vec3(1.,1.,${EMIT}.);` : ''}${o.wpn ? 'vWu=uv;' : ''}`,

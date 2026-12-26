@@ -25,7 +25,7 @@ Estados usados: **Implementado** (está en el código), **Probado** (lo comprueb
 
 ## 2. Arquitectura
 
-`main.js` queda como coordinador. Salen de él `config.js` (ajustes de luz, calidad y preferencias), `cameras.js`, `governor.js`, `pass.js` (GLSL común), `studio.js`, `apron.js`, `sound.js`, `film.js` y `score.js`. Los tres escenarios comparten interfaz (`capture`, `setNight`, `resize`, `prerender`).
+`main.js` queda como coordinador. Salen de él `config.js` (ajustes de luz, calidad y preferencias), `cameras.js`, `governor.js`, `pass.js` (GLSL común), `studio.js`, `apron.js` y `sound.js`. Los tres escenarios comparten interfaz (`capture`, `setNight`, `resize`, `prerender`).
 
 Se decidió **no** cambiar a WebGPU/TSL (obligaría a reescribir todos los sombreadores sin poder validarlos en el dispositivo), **no** usar HDRI ni fotos (el proyecto genera todo por código) y **no** añadir SSAO (ya hay oclusión por vértice calculada en la GPU y sombra de contacto).
 
@@ -37,7 +37,6 @@ Se decidió **no** cambiar a WebGPU/TSL (obligaría a reescribir todos los sombr
 - **F-22**: cúpula dorada, tomas con profundidad, retoques del recubrimiento y penacho más corto y rosado. Visto.
 - **Profundidad de campo** en primeros planos, por acumulación con la cámara en reposo. Vista.
 - **Sonido**: ambiente por escenario, hidráulica, graves y reverberación. Niveles medidos; **nadie lo ha escuchado todavía**.
-- **Cortos** reproducibles en la aplicación, desde el botón de información.
 
 ## 4. iPad de 11 pulgadas
 
@@ -54,20 +53,18 @@ La interfaz se comprueba automáticamente en 1194 × 834, 834 × 1194, 1180 × 8
 
 | Orden | Qué cubre | Resultado |
 | --- | --- | --- |
-| `npm test` | 15 pruebas: lógica, preferencias, regulador, guion de los cortos, sitio compilado y service worker | 15 de 15 |
+| `npm test` | 14 pruebas: lógica, preferencias, regulador, sitio compilado y service worker | 14 de 14 |
 | `node test/smoke.mjs escenas` | 24 combinaciones de escenario, luz y avión: sin errores, negro ni quemado | Correcto |
 | `node test/smoke.mjs interfaz` | 8 composiciones de iPad y 14 mandos | Correcto |
-| `node test/smoke.mjs cortos` | Los 21 planos se dibujan | Correcto |
-| `node test/smoke.mjs vivo` | Un corto en tiempo real, con sonido, y regreso al visor con las preferencias intactas | Correcto |
+| `node test/smoke.mjs vivo` | Bucle propio de la aplicación, con sonido y preferencias guardadas | Correcto |
 | `node test/smoke.mjs conexion` | Arranque completo sin red | Correcto |
 
 ## 6. Pendiente de verificar
 
 - Fluidez, temperatura, memoria y consumo en un iPad físico.
 - Tacto, instalación, pantallas de arranque y audio en Safari real: las pruebas usan Chromium.
-- Escucha de la mezcla y de la música.
+- Escucha de la mezcla.
 - La publicación con `pages.yml` modificado: solo se ejecuta en `main`.
-- Los vídeos se han revisado por fotogramas y con medidas de duración, formato y sonoridad, no reproduciéndolos de principio a fin.
 - La forma del Su-57 parte de planos del prototipo T-50; hay detalles de cabinas y misiles aproximados.
 
 ## 7. Segunda ronda: base aérea y rendimiento
@@ -114,4 +111,4 @@ Hangar y estudio se compararon píxel a píxel con la versión anterior: diferen
 - La pista suma texturas propias (láminas del pavimento y sombra fija de los edificios).
 - Nada de esto se ha medido en un iPad físico.
 
-Las fuentes están en [REFERENCIAS.md](REFERENCIAS.md) y los vídeos en [`../videos`](../videos/README.md).
+Las fuentes están en [REFERENCIAS.md](REFERENCIAS.md).
