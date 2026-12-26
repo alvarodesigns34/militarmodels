@@ -216,7 +216,7 @@ export function makeApron(h, r, T) {
         'varying vec3 p,n,c; void main(){ vec4 w=modelMatrix*vec4(position,1.); p=w.xyz; n=normal; c=color; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: `varying vec3 p,n,c; uniform vec3 uSc,uL,uAm; uniform float uNi; ${SKY}
       void main(){ vec3 N=normalize(n),d=p-cameraPosition; float D=length(d); vec3 E=uSc*max(dot(N,uL),0.)*(1.-.85*uNi)+uAm*(.42+.40*N.y+.18*abs(N.z)); float face=step(.9,N.z)*step(-150.,p.z)*step(p.z,-130.); E+=uNi*vec3(1.5,1.05,.62)*face*exp(-max(0.,12.-p.y)*.13)*.8; vec3 o=c*E;
-        if(p.z<-140.&&N.z>.5&&p.x>104.&&p.y<30.){ vec2 q=fract(vec2(p.x*.42,p.y*.36)); float l=step(.2,q.x)*step(q.x,.8)*step(.35,q.y)*step(q.y,.75)*step(.45,fract(sin(dot(floor(vec2(p.x*.42,p.y*.36)),vec2(12.9,78.2)))*437.5)); o+=uNi*l*vec3(1.1,.78,.42); }
+        if(p.z<-150.&&N.z>.5&&p.x>104.&&p.y<30.){ vec2 q=fract(vec2(p.x*.42,p.y*.36)); float l=step(.2,q.x)*step(q.x,.8)*step(.35,q.y)*step(q.y,.75)*step(.45,fract(sin(dot(floor(vec2(p.x*.42,p.y*.36)),vec2(12.9,78.2)))*437.5)); o+=uNi*l*vec3(1.1,.78,.42); }
         if(p.y>33.4&&p.y<36.8&&p.z<-160.) o+=uNi*vec3(.10,.22,.26);
         o=mix(o,fogC(d),1.-exp(-D*.0021)); gl_FragColor=vec4(o,1.); }`,
     }),
@@ -228,7 +228,7 @@ export function makeApron(h, r, T) {
       side: 2,
       uniforms: { uNi },
       vertexShader: 'void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'uniform float uNi; void main(){ gl_FragColor=vec4(mix(vec3(.10,.11,.12),vec3(30.,29.,26.),uNi),1.); }',
+      fragmentShader: 'uniform float uNi; void main(){ gl_FragColor=vec4(mix(vec3(.10,.11,.12),vec3(30.,29.,26.)*(cameraPosition.y<0.?.1:1.),uNi),1.); }',
     }),
   );
   G.add(lit);
@@ -288,7 +288,7 @@ export function makeApron(h, r, T) {
       vec3 o=col*(Ls*max(uL.y,0.)+uAm*(sh*.95+.05)+fire(x));
       // brillo directo de la luz principal (GGX) y reflejo del entorno
       { vec3 H=normalize(V+uL); float a=max(rg*rg,.004),a2=a*a,nh=max(H.y,0.),D=a2/(3.14159*pow(nh*nh*(a2-1.)+1.,2.)),nv=max(V.y,.02),nl=max(uL.y,.02); float k=(rg+1.)*(rg+1.)/8.,Gs=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)); float Fs=f0+(1.-f0)*pow(1.-max(dot(V,H),0.),5.); o+=min(Ls*3.14159*D*Gs*Fs*.25*nl,vec3(9.))*(1.-wet); }
-      float F=f0+(1.-f0)*pow(1.-max(V.y,0.),5.)*mix(.62*(1.-rg*.9),1.,wet); vec2 ru=q.xy/q.w+(vec2(t0.b,t1.r)-.5)*mix(.004,.0006,wet)*vec2(1.,2.); vec3 rf=uK>.5?planar(ru,rg,wet>.5?0.:1.+rg*4.4,mix(.20,.035,wet)):skyT(reflect(-V,vec3(0.,1.,0.)));
+      float F=f0+(1.-f0)*pow(1.-max(V.y,0.),5.)*mix(.62*(1.-rg*.9),1.,wet); vec2 ru=q.xy/q.w+(vec2(t0.b,t1.r)-.5)*mix(.004,.0006,wet)*vec2(1.,2.); vec3 rf=uK>.5?planar(ru,rg+.10*wet*uNi,wet>.5?2.4*uNi:1.+rg*4.4,mix(.20,.035,wet)):skyT(reflect(-V,vec3(0.,1.,0.)));
       o=o*(1.-F)+rf*F*(.45+.55*sh); o=mix(o,fg,fk); gl_FragColor=vec4(o,1.); }`,
   });
   s.floor = new THREE.Mesh(new THREE.CircleGeometry(390, 96), fm);

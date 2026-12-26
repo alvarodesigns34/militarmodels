@@ -20,7 +20,7 @@ Estados usados: **Implementado** (está en el código), **Probado** (lo comprueb
 | Media | No se guardaban las preferencias | Había que reconfigurar en cada uso | `localStorage` con lista de valores admitidos | Probado |
 | Media | Dos dedos sobre un panel ampliaban la página | Interfaz descolocada en iPad | Gestos de Safari anulados | Implementado |
 | Media | Sin pantalla de arranque para iPad Air 11" / iPad (820 × 1180) | Destello al abrir | Añadida en ambas orientaciones | Probado |
-| Media | Sin pruebas ni control en CI | Regresiones invisibles | `test/` y dos flujos de GitHub Actions | Probado en local |
+| Media | Sin pruebas ni control en CI | Regresiones invisibles | `test/` y dos flujos de GitHub Actions | Probado (el flujo de pruebas ya pasa en GitHub) |
 | Baja | Líneas de miles de caracteres, GLSL repetido, importación circular | Mantenimiento difícil | Prettier, `pass.js` y módulos por responsabilidad | Implementado |
 
 ## 2. Arquitectura
@@ -66,7 +66,8 @@ La interfaz se comprueba automáticamente en 1194 × 834, 834 × 1194, 1180 × 8
 - Fluidez, temperatura, memoria y consumo en un iPad físico.
 - Tacto, instalación, pantallas de arranque y audio en Safari real: las pruebas usan Chromium.
 - Escucha de la mezcla y de la música.
-- Los flujos de GitHub Actions modificados, hasta su primera ejecución.
+- La publicación con `pages.yml` modificado: solo se ejecuta en `main`.
+- Los vídeos se han revisado por fotogramas y con medidas de duración, formato y sonoridad, no reproduciéndolos de principio a fin.
 - La forma del Su-57 parte de planos del prototipo T-50; hay detalles de cabinas y misiles aproximados.
 
 Las fuentes están en [REFERENCIAS.md](REFERENCIAS.md) y los vídeos en [`../videos`](../videos/README.md).
