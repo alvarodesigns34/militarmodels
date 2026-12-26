@@ -29,7 +29,7 @@ export function serve(root = 'dist') {
 }
 
 export async function open({ width = 1194, height = 834, dpr = 1, hash = 'test', root = 'dist', serviceWorkers = 'block' } = {}) {
-  process.env.LIBGL_ALWAYS_SOFTWARE ??= '1';
+  if (process.env.GL !== 'gpu') process.env.LIBGL_ALWAYS_SOFTWARE ??= '1';
   const mesa = process.env.GL !== 'swiftshader' && fs.existsSync('/usr/lib/x86_64-linux-gnu/dri/swrast_dri.so');
   const gl = process.env.GL === 'gpu' ? [] : mesa ? ['--use-gl=angle', '--use-angle=gl-egl'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const srv = await serve(root),
