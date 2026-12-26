@@ -728,6 +728,31 @@ export function startCart() {
   gpu(S, 1.4, 9.4, -0.1);
   return S;
 }
+/** Material de línea de vuelo en la plataforma exterior, detrás y a los lados de los puestos. */
+export function flightline() {
+  const S = new Soup();
+  tractor(S, 27, -31, 0.35);
+  towbar(S, 32.3, -32.6, Math.PI + 0.35);
+  gpu(S, 11, -31.5, 0.1);
+  gpu(S, 46, 27, 1.9);
+  fireCart(S, -12.5, -41.5, 0.4);
+  fireCart(S, 17.5, -30.6, 1.2);
+  fireCart(S, 41.5, 29, 2.2);
+  stand(S, 1.5, -32.5, 0.15, 2.6);
+  stand(S, 40, -31, 2.9, 3.2);
+  drums(S, 61, -38.5);
+  for (const [x, z] of [
+    [6.5, -29.2],
+    [20.8, -29],
+    [35.4, -28.8],
+    [45, -28.6],
+    [38.5, 25.4],
+    [50, 24.6],
+    [-8.5, -39.6],
+  ])
+    cone(S, x, z);
+  return S.weld(0.016); // siempre a más de veinte metros de los aviones: sobra el detalle menor de un centímetro
+}
 export function groundEquipment() {
   const S = new Soup();
   tractor(S, 20.5, 7.3, 0.12); // fuera de la línea de los tres chorros

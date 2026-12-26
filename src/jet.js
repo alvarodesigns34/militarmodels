@@ -275,6 +275,7 @@ export class Jet {
     const o = new THREE.Mesh(g, m);
     o.castShadow = cast;
     o.receiveShadow = true;
+    if (m === this.skin) o.renderOrder = -1; // primero la piel: tapa casi todo el interior y evita sombrearlo
     parent.add(o);
     this.aoList.push(o);
     return o;

@@ -33,8 +33,8 @@ npm run test:visual  # navegador real (necesita Playwright)
 | `src/common.js`, `cockpit.js`, `weapons.js` | Tren, bodegas, cabinas y armamento |
 | `src/jet.js`, `skin.js`, `geo.js`, `textures.js` | Materiales, pintura y mallas |
 | `src/engine.js`, `sound.js` | Motores: llama y calor; mezcla de sonido |
-| `src/env.js`, `studio.js`, `apron.js`, `gse.js` | Hangar, estudio, pista y equipos de tierra |
-| `src/config.js`, `cameras.js`, `governor.js` | Ajustes, encuadres y resolución dinámica |
+| `src/env.js`, `studio.js`, `apron.js`, `base.js`, `gse.js` | Hangar, estudio, pista, base aérea y equipos de tierra |
+| `src/config.js`, `cameras.js`, `governor.js`, `cache.js` | Ajustes, encuadres, resolución dinámica y cálculos guardados |
 | `src/film.js`, `score.js` | Guion y música de los cortos |
 | `src/pass.js`, `post.js`, `ui.js`, `index.html` | Imagen final e interfaz |
 | `tools/`, `test/` | Capturas, exportación de vídeo y pruebas |

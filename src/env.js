@@ -334,7 +334,11 @@ export class Hangar {
   /** Utillaje estático troceado en bloques: solo se dibujan los que están en cuadro. */
   blocks(g) {
     const G = new THREE.Group();
-    for (const t of tiles(g, 22000)) G.add(new THREE.Mesh(pack(t, { rm: true }), this.dm));
+    for (const t of tiles(g, 22000)) {
+      const m = new THREE.Mesh(pack(t, { rm: true }), this.dm);
+      m.renderOrder = 6; // detrás de los aviones en casi todas las vistas
+      G.add(m);
+    }
     return G;
   }
   /** Reparte la luz entre el mapa horneado, luminarias y ventanales. m: día/noche; lamps: 24 niveles opcionales. */

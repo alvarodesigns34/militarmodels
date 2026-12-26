@@ -70,4 +70,48 @@ La interfaz se comprueba automáticamente en 1194 × 834, 834 × 1194, 1180 × 8
 - Los vídeos se han revisado por fotogramas y con medidas de duración, formato y sonoridad, no reproduciéndolos de principio a fin.
 - La forma del Su-57 parte de planos del prototipo T-50; hay detalles de cabinas y misiles aproximados.
 
+## 7. Segunda ronda: base aérea y rendimiento
+
+### Entorno de la pista
+
+`src/base.js` genera la base por código: refugios de lona sobre cerchas, hangares, torre, marquesina, refugios blindados, oficinas, radar, depósitos, aviones aparcados, vehículos, valla y arboleda. `src/gse.js` añade los equipos de línea de vuelo y `src/apron.js` el pavimento (losas, fisuras, argollas, marcas, rodadura, hierba), las nubes, las sombras largas y la luz nocturna de cada luminaria. Los tres aviones no cambian de forma ni de materiales.
+
+### Medidas
+
+Misma máquina, Chromium con renderizado por software, 1194 × 834, mediana de 8 fotogramas con la cámara en movimiento. Sirven para comparar versiones; **no** son los fotogramas por segundo del iPad.
+
+| Vista | Fotograma antes | Después | Diferencia | Triángulos antes | Después | Llamadas antes | Después |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Hangar, los tres | 1607 ms | 1411 ms | −12 % | 3,20 M | 2,48 M | 290 | 380 |
+| Hangar, F-22 | 1071 ms | 954 ms | −11 % | 1,73 M | 1,04 M | 116 | 158 |
+| Estudio, F-35 | 910 ms | 841 ms | −8 % | 0,62 M | 0,49 M | 75 | 89 |
+| Pista al ocaso, los tres | 1399 ms | 1359 ms | −3 % | 2,12 M | 1,90 M | 271 | 350 |
+| Pista de noche, Su-57 | 910 ms | 1015 ms | **+11 %** | 0,79 M | 0,86 M | 119 | 168 |
+
+| Recurso | Antes | Después |
+| --- | --- | --- |
+| Geometría en la GPU | 123,8 MB | 111,9 MB |
+| Geometría retenida en JavaScript | 123,8 MB | 31,6 MB |
+| Memoria de JavaScript | 239 MB | 199 MB |
+| Primera apertura | 51,2 s | 52,6 s |
+| Aperturas siguientes | 42,4 s | 15,7 s |
+
+### Cómo
+
+- Mallas troceadas para descartar lo que queda fuera de cámara, y atributos compactados.
+- Contenido de las bodegas sin dibujar mientras están cerradas.
+- Reflejo limitado a las filas que el suelo puede mostrar; orden de dibujo de delante atrás.
+- Matrices y mecánica sin recalcular cuando nada se mueve.
+- Oclusión ambiental guardada en IndexedDB: solo se calcula la primera vez.
+- Mapa de sombras sin color de 32 bits (48 MB menos a 4096 px, por cálculo).
+
+Hangar y estudio se compararon píxel a píxel con la versión anterior: diferencia media de 0,015 sobre 255 como máximo, y ≤ 0,022 % de píxeles con más de 8 niveles.
+
+### Límites
+
+- La pista de noche cuesta más que antes: es el precio de la base nueva y no se ha compensado del todo.
+- Hay más llamadas de dibujo, consecuencia del troceado.
+- La pista suma texturas propias (láminas del pavimento y sombra fija de los edificios).
+- Nada de esto se ha medido en un iPad físico.
+
 Las fuentes están en [REFERENCIAS.md](REFERENCIAS.md) y los vídeos en [`../videos`](../videos/README.md).

@@ -257,6 +257,27 @@ export class Soup {
     s.c = this.c.slice();
     return s;
   }
+  /** Funde los vértices en una rejilla de paso g y quita los triángulos que se anulan o se repiten. */
+  weld(g) {
+    const o = new Soup(),
+      K = new Dict(this.t.length * 2),
+      seen = new Set(),
+      q = this.p.map(v => Math.round(v / g));
+    for (let i = 0; i < this.t.length; i++) {
+      const k = i * 9,
+        [a, b, c] = [0, 3, 6].map(j => K.id(q[k + j], q[k + j + 1], q[k + j + 2], 0));
+      if (a === b || b === c || a === c) continue;
+      const lo = Math.min(a, b, c),
+        hi = Math.max(a, b, c),
+        id = lo + ',' + (a + b + c - lo - hi) + ',' + hi;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      for (let j = 0; j < 9; j++) o.p.push(q[k + j] * g);
+      o.t.push(this.t[i]);
+      o.c.push(this.c[i]);
+    }
+    return o;
+  }
   mirrored() {
     return this.clone()
       .map((x, y, z) => [x, y, -z])

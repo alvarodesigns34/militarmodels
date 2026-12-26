@@ -22,6 +22,14 @@ Ninguna imagen se ha copiado al proyecto: solo sirvieron para comparar forma, co
 ## Su-57
 - The Aviationist: [MAKS 2019](https://theaviationist.com/2019/11/05/russian-sukhois-5th-generation-su-57-felon-in-stunning-new-photos-from-maks-2019/) y [Zhuhai 2024](https://theaviationist.com/2024/11/04/prototypes-of-su-57-zhuhai-airshow/).
 
+## Base aérea
+- Refugios de lona sobre cerchas: [8215543](https://www.dvidshub.net/image/8215543/4th-fw-flightline-operations-day-night) y [6505946](https://www.dvidshub.net/image/6505946/f-22-night-flying).
+- Pavimento, argollas, fisuras y marquesina: [6472563](https://www.dvidshub.net/image/6472563/f22s-practice-night-flying-ops) y [7687568](https://www.dvidshub.net/image/7687568/hill-afb-f-35-fighter-jets-conduct-tactical-flight-operations-with-scang-f-16-fighter-jets).
+- Balizas azules, hangares y torres de luz: [7917738](https://www.dvidshub.net/image/7917738/darkness-meets-power-hawaii-f-22s-chase-sunset), [6504421](https://www.dvidshub.net/image/6504421/f-22-raptor-night-flight) y [9870148](https://www.dvidshub.net/image/9870148/115th-fighter-performs-night-flying-operations-increasing-mission-readiness).
+- Hangar iluminado: [6854878](https://www.dvidshub.net/image/6854878/kadena-bats-fly-dusk).
+
+Solo se usaron para mirar proporciones, materiales y luz; ninguna foto está incluida.
+
 ## Cinematografía
 - Obturación: [StudioBinder](https://www.studiobinder.com/blog/what-is-the-180-degree-shutter-rule/). Se parte de 180° y se cierra a 144°, porque en los planos cercanos el desenfoque de movimiento emborronaba los rótulos.
 - Tiras de luz sobre fondo oscuro para resaltar aristas: [Profoto](https://profoto.com/uk/profoto-stories/oskar-bakke-captures-glistening-details-with-the-profoto-b1-and-sony-7r-ii) y [Scott Kelby](https://scottkelby.com/the-painful-step-by-step-challenge-of-lighting-that-bmw-650i).
