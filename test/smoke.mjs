@@ -1,4 +1,4 @@
-// Prueba visual con navegador real. Partes independientes: node test/smoke.mjs [escenas] [interfaz] [cortos] [conexion]
+// Prueba visual con navegador real. Partes independientes: node test/smoke.mjs [escenas] [interfaz] [cortos] [vivo] [conexion]
 // Comprueba que nada falla ni sale en negro, quemado o con valores no numéricos; el juicio estético sigue siendo de quien mira.
 import assert from 'node:assert/strict';
 import { open } from '../tools/browser.mjs';
@@ -129,6 +129,24 @@ const want = process.argv.slice(2),
         return n;
       });
       return [b, `${n} planos`];
+    },
+    async vivo() {
+      // con el bucle propio de la aplicación, sonido incluido, y preferencias guardadas entre visitas
+      const b = await open({ width: 320, height: 220, hash: 'rapido' }),
+        p = b.page,
+        st = () => p.evaluate(() => ({ film: window.__sim.film?.id, t: window.__sim.film?.t, snd: window.__sim.snd.c?.state, S: { ...window.__sim.S } }));
+      await p.evaluate(() => document.querySelector('[data-scene=studio]').click());
+      await p.mouse.click(160, 110);
+      await p.evaluate(() => document.querySelector('[data-film=metro]').click());
+      await p.waitForFunction(() => window.__sim.film?.t > 0.2, null, { timeout: 60000 });
+      const a = await st();
+      assert.equal(a.film, 'metro');
+      assert.equal(a.snd, 'running');
+      await p.evaluate(() => (window.__sim.film.now = 1e3)); // salta al final: vuelve solo al visor
+      await p.waitForFunction(() => !window.__sim.film, null, { timeout: 60000 });
+      assert.equal((await st()).S.scene, 'studio');
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.cazas3d).scene), 'studio');
+      return [b, 'corto en directo, con sonido, y regreso al visor'];
     },
     async conexion() {
       const b = await open({ width: 480, height: 320, hash: 'test-rapido', serviceWorkers: 'allow' });

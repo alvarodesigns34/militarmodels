@@ -58,6 +58,7 @@ La interfaz se comprueba automáticamente en 1194 × 834, 834 × 1194, 1180 × 8
 | `node test/smoke.mjs escenas` | 24 combinaciones de escenario, luz y avión: sin errores, negro ni quemado | Correcto |
 | `node test/smoke.mjs interfaz` | 8 composiciones de iPad y 14 mandos | Correcto |
 | `node test/smoke.mjs cortos` | Los 21 planos se dibujan | Correcto |
+| `node test/smoke.mjs vivo` | Un corto en tiempo real, con sonido, y regreso al visor con las preferencias intactas | Correcto |
 | `node test/smoke.mjs conexion` | Arranque completo sin red | Correcto |
 
 ## 6. Pendiente de verificar
