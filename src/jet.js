@@ -56,7 +56,7 @@ export function patch(m, U, o = {}) {
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vRM.y;')
         .replace(
           '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\n totalEmissiveRadiance+=vColor*(vRM.z>2.?uNav*vRM.z:vRM.z*uLamp*vAO*vAO);',
+          '#include <emissivemap_fragment>\n totalEmissiveRadiance+=vColor.rgb*(vRM.z>2.?uNav*vRM.z:vRM.z*uLamp*vAO*vAO);',
         );
     if (o.orm)
       f = f.replace(

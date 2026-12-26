@@ -78,7 +78,7 @@ class App {
     }
     r.setPixelRatio(1);
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.type = THREE.PCFShadowMap;
     r.shadowMap.autoUpdate = false;
     r.info.autoReset = false;
     r.toneMapping = THREE.NoToneMapping;
