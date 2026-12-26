@@ -1,0 +1,17 @@
+{
+  "name": "militarmodels",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Visor 3D del F-22A, F-35A y Su-57 a escala real",
+  "scripts": {
+    "build": "node build.mjs",
+    "preview": "npm run build && esbuild --servedir=dist --serve=8000"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

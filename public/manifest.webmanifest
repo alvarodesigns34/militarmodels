@@ -1,0 +1,15 @@
+{
+  "name": "Cazas de quinta generación 3D",
+  "short_name": "Cazas 3D",
+  "description": "F-22A, F-35A y Su-57 a escala real en un hangar y un estudio.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c0e13",
+  "theme_color": "#0c0e13",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
